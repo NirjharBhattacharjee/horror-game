@@ -6,11 +6,53 @@ It is the first piece of a horror game. The scares will come later and will corr
 
 ## Status
 
-Not yet playable: the Godot project and its test runner are in place, the game arrives with later tasks.
+v0.1 is playable: one room, one fry station, two overlapping orders per shift. Play it, then fill in [docs/playtest.md](docs/playtest.md).
 
 - [docs/spec.md](docs/spec.md): the prototype spec
 - [docs/plan.md](docs/plan.md): the design and the task list
+- [docs/playtest.md](docs/playtest.md): the playtest checklist
 - [AGENTS.md](AGENTS.md): the rules for anyone, human or agent, changing this repo
+
+## Controls
+
+| Key | Does |
+| --- | --- |
+| W A S D | Move |
+| Mouse | Look |
+| E | Use what you are looking at. Hold it at the fry chute to fill a basket. |
+| Q | Waste whatever you hold |
+| R | Restart the shift, at any time |
+| Esc | Free the mouse. Click to capture it again. |
+
+Look at a station and the prompt at the bottom of the screen says what E will do there, or why it can't. You carry one thing at a time.
+
+## How to play
+
+A shift is two orders. The first arrives a few seconds in. The second lands while your first basket is cooking.
+
+1. **Take a basket** from the basket rack.
+2. **Fill it** at the fry chute: hold E and let go inside the marked zone on the fill bar. Below it is a short portion; above it the basket is overfilled and will splash.
+3. **Lower it** into a free oil slot. The slot counts down the seconds left. Don't reach into hot oil with empty hands, and don't drop a basket into a slot that's already in use: both burn you.
+4. **Lift it** when the beep starts and the slot says READY. Lift within the grace window or the fries are overdone; leave them longer and they burn and can only be binned.
+5. **Hang it** on the drain rail and wait until it has drained, then take it back.
+6. **Tip it** onto the tray.
+7. **Salt** the fries with the salt shaker, then **scoop** them into a carton.
+8. **Hand off** the carton at the counter. It goes to the oldest open order.
+
+Each order scores Perfect (no flaws), Okay (short portion, unsalted or overdone), or Fail (its timer ran out). When both orders are done, a summary shows the counts. Press R to go again.
+
+## Get a build
+
+Builds come from the `export` workflow, which runs on demand:
+
+1. Open the repo's **Actions** tab, pick **export**, and click **Run workflow** on `main`.
+2. When the run is green, download `fry-station-linux`, `fry-station-windows` or `fry-station-macos` from the run's **Artifacts**. Artifacts are kept for 7 days, so run it again for a fresh build after that.
+3. Unzip and run it:
+   - **Linux:** `chmod +x FryStation.x86_64` (downloads drop the exec bit), then run it.
+   - **Windows:** run `FryStation.exe`. If SmartScreen warns about an unknown publisher, click **More info**, then **Run anyway**.
+   - **macOS:** unzip `FryStation.zip` too. The app is ad-hoc signed, not notarised, so the first time **right-click it and choose Open**, then **Open** again in the dialog. A double-click only offers to move it to the bin. On recent macOS versions, if there's no Open button, go to **System Settings > Privacy & Security** and click **Open Anyway**.
+
+A build carries the config it was exported with. To try other tuning values, play from source.
 
 ## Checks
 
@@ -25,7 +67,7 @@ Godot 4.7.2-stable, no install needed: `tools/godot.sh` downloads the official b
 ```sh
 tools/godot.sh --headless --import                     # build .godot/ (first run, or after adding a class_name)
 tools/godot.sh --headless --script res://tests/run.gd  # run the tests
-tools/godot.sh                                         # play the main scene
+tools/godot.sh --path .                                # play the main scene
 tools/godot.sh -e                                      # open the editor
 ```
 
@@ -46,6 +88,17 @@ Every rule value lives in `config/game_config.tres` (the `GameConfig` resource, 
 | `drain_time` | 3 | Seconds a basket hangs on the rail before it can be tipped. 0 drains at once. |
 | `first_order_delay` | 3 | Seconds from the start of the shift to the first order. |
 | `second_order_cook_fraction` | 0.5 | How far through the first cook (0 to 1) the second order arrives. |
+
+### The real 180 s cook
+
+The default `cook_time` of 20 s is for testing. For the real 3-minute cook, edit `config/game_config.tres`:
+
+```
+cook_time = 180.0
+order_time_limit = 300.0
+```
+
+`order_time_limit` has to go up too: it must be longer than `cook_time`, and an order also has to survive draining, salting and the walk to the counter. With an invalid config the game logs each problem and quits at start. Then play from source (see Run).
 
 ## Licence
 
