@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GameConfig" format=3]
+
+[ext_resource type="Script" uid="uid://ilflkrjuqd7n" path="res://scripts/core/game_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cook_time = 20.0
+grace_window = 10.0
+overcook_limit = 30.0
+fill_min = 0.7
+fill_max = 0.9
+order_time_limit = 120.0
+burn_stun_time = 2.0
+fill_rate = 0.4
+drain_time = 3.0
+first_order_delay = 3.0
+second_order_cook_fraction = 0.5
