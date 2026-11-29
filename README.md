@@ -22,7 +22,8 @@ v0.1 is playable: one room, one fry station, two overlapping orders per shift. P
 | E | Use what you are looking at. Hold it at the fry chute to fill a basket. |
 | Q | Waste whatever you hold |
 | R | Restart the shift, at any time |
-| Esc | Free the mouse. Click to capture it again. |
+| Esc | Pause and free the mouse. The menu has Resume, Fullscreen/Windowed and Quit. Esc again or a click outside the buttons resumes. Works while burn-stunned. |
+| F11 | Toggle fullscreen, at any time |
 
 Look at a station and the prompt at the bottom of the screen says what E will do there, or why it can't. You carry one thing at a time.
 
