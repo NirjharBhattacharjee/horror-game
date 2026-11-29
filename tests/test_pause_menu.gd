@@ -12,6 +12,14 @@ func test_esc_pauses_and_resume_unpauses() -> void:
 	check(hud.menu.visible, "Esc shows the menu")
 	check(not hud.crosshair.visible, "the crosshair hides while paused")
 	check_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE, "Esc frees the mouse")
+	await tree.process_frame
+	await tree.process_frame
+	var buttons: Control = hud.menu.get_child(0)
+	var centre := hud.get_viewport().get_visible_rect().get_center()
+	check(
+		buttons.get_global_rect().get_center().distance_to(centre) < 1.0,
+		"the buttons are centred: %s vs %s" % [buttons.get_global_rect(), centre]
+	)
 	hud.resume()
 	check(not tree.paused, "Resume unpauses")
 	check(not hud.menu.visible and hud.crosshair.visible, "Resume hides the menu")
@@ -39,6 +47,14 @@ func test_fullscreen_toggle_flips_mode() -> void:
 	hud.toggle_fullscreen()
 	check_eq(DisplayServer.window_get_mode(), before, "toggling twice restores the mode")
 	_end()
+
+
+func test_fullscreen_bindings() -> void:
+	var events := InputMap.action_get_events(&"toggle_fullscreen")
+	var keys: Array[String] = []
+	for event in events:
+		keys.append(event.as_text())
+	check_eq(keys.size(), 3, "F11, Ctrl+Cmd+F and Alt+Enter: %s" % [keys])
 
 
 func _spawn() -> void:

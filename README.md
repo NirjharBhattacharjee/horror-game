@@ -23,7 +23,7 @@ v0.1 is playable: one room, one fry station, two overlapping orders per shift. P
 | Q | Waste whatever you hold |
 | R | Restart the shift, at any time |
 | Esc | Pause and free the mouse. The menu has Resume, Fullscreen/Windowed and Quit. Esc again or a click outside the buttons resumes. Works while burn-stunned. |
-| F11 | Toggle fullscreen, at any time |
+| F11, Ctrl+Cmd+F or Alt+Enter | Toggle fullscreen, at any time (F11 is Show Desktop on macOS, so use Ctrl+Cmd+F there) |
 
 Look at a station and the prompt at the bottom of the screen says what E will do there, or why it can't. You carry one thing at a time.
 

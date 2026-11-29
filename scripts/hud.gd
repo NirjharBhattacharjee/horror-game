@@ -77,7 +77,7 @@ func _ready() -> void:
 func _build_menu() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var hint := Label.new()
-	hint.text = "Esc: menu · F11: fullscreen"
+	hint.text = "Esc: menu · F11 / Ctrl+Cmd+F / Alt+Enter: fullscreen"
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.position = Vector2(16, -36)
 	add_child(hint)
@@ -92,15 +92,19 @@ func _build_menu() -> void:
 	add_child(menu)
 	var buttons := VBoxContainer.new()
 	buttons.set_anchors_preset(Control.PRESET_CENTER)
+	buttons.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	buttons.grow_vertical = Control.GROW_DIRECTION_BOTH
 	menu.add_child(buttons)
-	for button: Button in [Button.new(), fullscreen_button, Button.new()]:
+	var resume_button := Button.new()
+	resume_button.text = "Resume"
+	resume_button.pressed.connect(resume)
+	fullscreen_button.pressed.connect(toggle_fullscreen)
+	var quit_button := Button.new()
+	quit_button.text = "Quit"
+	quit_button.pressed.connect(get_tree().quit)
+	for button: Button in [resume_button, fullscreen_button, quit_button]:
 		button.custom_minimum_size = Vector2(200, 40)
 		buttons.add_child(button)
-	buttons.get_child(0).text = "Resume"
-	buttons.get_child(0).pressed.connect(resume)
-	fullscreen_button.pressed.connect(toggle_fullscreen)
-	buttons.get_child(2).text = "Quit"
-	buttons.get_child(2).pressed.connect(get_tree().quit)
 
 
 func _unhandled_input(event: InputEvent) -> void:
