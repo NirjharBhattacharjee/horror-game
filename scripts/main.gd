@@ -1,11 +1,12 @@
 ## The scene root. Holds the one GameConfig every scene script reads, and
-## refuses to run with an invalid one.
+## refuses to run with an invalid one. Checks in _enter_tree, before any child's
+## _ready reads the config.
 extends Node3D
 
 @export var config: GameConfig
 
 
-func _ready() -> void:
+func _enter_tree() -> void:
 	var problems: PackedStringArray = config.validate() if config else ["Main.config is not set"]
 	for problem in problems:
 		push_error("GameConfig: %s" % problem)

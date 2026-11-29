@@ -47,7 +47,7 @@ func tick(delta: float) -> void:
 			cook_clock += delta
 			if state == State.COOKING and cook_clock >= _config.cook_time:
 				_set_state(State.READY)
-			if cook_clock >= _burn_time():
+			if cook_clock >= _config.burn_time():
 				_set_state(State.BURNT)
 		State.DRAINING:
 			drain_clock += delta
@@ -131,10 +131,6 @@ func flaws() -> Array[StringName]:
 ## 0 to 1 over the cook. Stays at 1 once cooked.
 func cook_progress() -> float:
 	return clampf(cook_clock / _config.cook_time, 0.0, 1.0)
-
-
-func _burn_time() -> float:
-	return _config.cook_time + _config.grace_window + _config.overcook_limit
 
 
 func _move(from: State, to: State) -> bool:
