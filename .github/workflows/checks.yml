@@ -25,5 +25,10 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
+      # tools/godot.sh downloads the pinned engine here on a cache miss.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/godot
+          key: godot-${{ runner.os }}-${{ hashFiles('tools/godot.sh') }}
       # Format, lint and tests all live in this one script, so CI and local runs match.
       - run: tools/check.sh

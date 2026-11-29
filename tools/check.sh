@@ -12,4 +12,6 @@ gd_files | xargs -0 -r gdformat --check
 echo "== lint"
 gd_files | xargs -0 -r gdlint
 echo "== tests"
-echo "none yet: task T1 adds the headless Godot test run here"
+# The import builds .godot/ (the class_name cache the tests need).
+tools/godot.sh --headless --import
+tools/godot.sh --headless --script res://tests/run.gd
