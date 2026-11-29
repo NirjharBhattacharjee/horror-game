@@ -7,6 +7,8 @@ extends Node
 
 ## Seconds from one cook beep to the next. Presentation only.
 const BEEP_REPEAT := 0.6
+## Seconds one cook beep sounds. Presentation only.
+const BEEP_LEN := 0.15
 ## Sizzle loudness (linear) at zero cook progress; full progress is 1.0.
 const SIZZLE_QUIET := 0.25
 ## Cook beep pitch of the first slot. Each next slot is a semitone up, so two clash.
@@ -34,7 +36,9 @@ func _ready() -> void:
 	var pitch := BEEP_HZ
 	for slot: OilSlot in owner.find_children("*", "OilSlot"):
 		cook_beeps[slot] = _player(
-			&"CookBeep", Tone.make(pitch, 0.15, 0.4, 0.0, true, BEEP_REPEAT - 0.15), true
+			&"CookBeep",
+			Tone.make(pitch, BEEP_LEN, 0.4, 0.0, true, maxf(BEEP_REPEAT - BEEP_LEN, 0.0)),
+			true
 		)
 		sizzles[slot] = _player(&"Sizzle", Tone.make(0.0, 1.0, 0.3, 1.0, false), true)
 		add_child(cook_beeps[slot])
@@ -42,7 +46,7 @@ func _ready() -> void:
 		slot.event.connect(_on_slot_event.bind(slot))
 		pitch *= pow(2.0, 1.0 / 12.0)
 	var book: OrderBook = owner.get_node("OrderManager").book
-	book.order_added.connect(func(_order: OrderBook.Order) -> void: order_beep.play())
+	book.order_added.connect(_on_order_added)
 	book.order_resolved.connect(_on_order_resolved)
 	owner.get_node("Player").burned.connect(func(_cause: StringName) -> void: burn.play())
 
@@ -70,6 +74,11 @@ func _on_slot_event(event_name: StringName, data: Dictionary, slot: OilSlot) -> 
 func _on_basket_changed(_from: Basket.State, to: Basket.State, slot: OilSlot) -> void:
 	if to in [Basket.State.READY, Basket.State.BURNT]:
 		cook_beeps[slot].play()
+
+
+func _on_order_added(order: OrderBook.Order) -> void:
+	if not order.is_fake:
+		order_beep.play()
 
 
 func _on_order_resolved(order: OrderBook.Order) -> void:

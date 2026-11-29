@@ -29,6 +29,8 @@ func test_each_cue_has_its_own_bus() -> void:
 
 func test_order_beep_when_a_ticket_appears() -> void:
 	_spawn()
+	book.add_order(true)
+	check(not audio.order_beep.playing, "a fake ticket is silent")
 	book.add_order()
 	check(audio.order_beep.playing, "a new ticket beeps")
 	main.free()
