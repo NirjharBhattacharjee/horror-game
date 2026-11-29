@@ -52,6 +52,7 @@ func test_rack_chute_two_slots_lift() -> void:
 	check(player.held == first and slot1.basket == null, "a READY basket lifts into the hand")
 	check_eq(first.state, Basket.State.LIFTED, "lifted basket")
 	check(not first.overdone, "lifted on time")
+	check_eq(slot2.prompt_text(player), "Hands full", "full hands at a ready slot")
 
 	slot2._process(config.grace_window + config.overcook_limit)
 	check_eq(second.state, Basket.State.BURNT, "slot 2 burns")

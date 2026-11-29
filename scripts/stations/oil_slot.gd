@@ -46,7 +46,8 @@ func prompt_text(player: Node) -> String:
 	var held: Basket = player.held
 	if basket:
 		if held:
-			return "Slot occupied"  # T8 makes this a splash burn.
+			# T8 makes lowering into an occupied slot a splash burn.
+			return "Slot occupied" if held.state == Basket.State.FILLED else "Hands full"
 		var cooking := basket.state == Basket.State.COOKING
 		return "Cooking: %s" % status_text() if cooking else "E: lift the basket"
 	if not held:

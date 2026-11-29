@@ -9,6 +9,11 @@
 [ext_resource type="Script" path="res://scripts/stations/fry_chute.gd" id="7_chute"]
 [ext_resource type="Script" path="res://scripts/stations/oil_slot.gd" id="8_slot"]
 [ext_resource type="Script" path="res://scripts/stations/bin.gd" id="9_bin"]
+[ext_resource type="Script" path="res://scripts/stations/drain_rail.gd" id="10_rail"]
+[ext_resource type="Script" path="res://scripts/stations/tray.gd" id="11_tray"]
+[ext_resource type="Script" path="res://scripts/stations/salt_shaker.gd" id="12_salt"]
+[ext_resource type="Script" path="res://scripts/stations/cartons.gd" id="13_cartons"]
+[ext_resource type="Script" path="res://scripts/stations/counter.gd" id="14_counter"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.3
@@ -91,30 +96,32 @@ label = "oil slot 2"
 
 [node name="DrainRail" type="StaticBody3D" parent="Kitchen"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0, -3.5)
-script = ExtResource("1_inter")
+script = ExtResource("10_rail")
 label = "drain rail"
 
 [node name="Tray" type="StaticBody3D" parent="Kitchen"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -2.0)
-script = ExtResource("1_inter")
+script = ExtResource("11_tray")
 label = "tray"
 size = Vector3(0.8, 0.9, 1)
 
-[node name="SaltShaker" type="StaticBody3D" parent="Kitchen"]
+[node name="SaltShaker" type="StaticBody3D" parent="Kitchen" node_paths=PackedStringArray("tray")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -0.8)
-script = ExtResource("1_inter")
+script = ExtResource("12_salt")
+tray = NodePath("../Tray")
 label = "salt shaker"
 size = Vector3(0.8, 0.9, 1)
 
-[node name="Cartons" type="StaticBody3D" parent="Kitchen"]
+[node name="Cartons" type="StaticBody3D" parent="Kitchen" node_paths=PackedStringArray("tray")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 0.4)
-script = ExtResource("1_inter")
+script = ExtResource("13_cartons")
+tray = NodePath("../Tray")
 label = "cartons"
 size = Vector3(0.8, 0.9, 1)
 
 [node name="Counter" type="StaticBody3D" parent="Kitchen"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0, 3.5)
-script = ExtResource("1_inter")
+script = ExtResource("14_counter")
 label = "counter"
 size = Vector3(2, 0.9, 0.8)
 

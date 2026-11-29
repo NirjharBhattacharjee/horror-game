@@ -27,6 +27,11 @@ const POSITIVE_KEYS: Array[StringName] = [
 @export var second_order_cook_fraction := 0.5
 
 
+## Seconds in the oil until a basket burns: cook, grace window, then overcook.
+func burn_time() -> float:
+	return cook_time + grace_window + overcook_limit
+
+
 ## Returns one line per problem. A playable config returns none.
 func validate() -> PackedStringArray:
 	var problems := PackedStringArray()
