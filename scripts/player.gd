@@ -1,5 +1,6 @@
 ## First-person player: WASD to move, mouse to look, E on whatever the camera
-## points at within `interact_range`. Esc frees the mouse, a click captures it.
+## points at within `interact_range`. A click captures the mouse (the HUD's
+## Esc menu frees it).
 ## Carries one item at most (`held`); Q wastes it. A burn wastes it too and
 ## ignores all input for `burn_stun_time`.
 extends CharacterBody3D
@@ -62,8 +63,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.rotation.x = clampf(
 			camera.rotation.x - event.relative.y * mouse_sensitivity, -PITCH_LIMIT, PITCH_LIMIT
 		)
-	elif event.is_action_pressed(&"ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"drop"):
