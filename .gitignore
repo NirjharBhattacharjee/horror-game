@@ -1,0 +1,15 @@
+# Agent worktrees
+.worktrees/
+
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+
+# Export builds and local tooling
+build/
+.venv/
+.tools/
+
+# OS
+.DS_Store
