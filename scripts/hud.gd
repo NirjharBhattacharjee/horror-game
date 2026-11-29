@@ -1,6 +1,7 @@
 ## Crosshair, the prompt of whatever the player is looking at, the fill bar
 ## (with the full-portion zone marked) while the player fills at the chute, one
-## ticket per order, the perfect/okay/fail counts, and the end-of-shift summary.
+## ticket per order, the perfect/okay/fail counts, the end-of-shift summary,
+## and a red flash when the player is burned.
 extends CanvasLayer
 
 const TICKET_COLORS := {
@@ -12,6 +13,12 @@ const TICKET_COLORS := {
 
 ## Seconds a resolved ticket stays on screen. Presentation only.
 @export var ticket_linger := 3.0
+## Seconds the red burn flash takes to fade. Presentation only.
+@export var flash_time := 0.5
+
+## Full-screen red overlay, faded out over `flash_time` after a burn.
+var flash := ColorRect.new()
+var _flash_left := 0.0
 
 @onready var player: Node = $"../Player"
 @onready var chute: FryChute = $"../Kitchen/FryChute"
@@ -50,12 +57,19 @@ func _ready() -> void:
 	var zone: Control = $FillBar/Zone
 	zone.anchor_left = owner.config.fill_min
 	zone.anchor_right = owner.config.fill_max
+	flash.color = Color(0.8, 0.0, 0.0, 0.0)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+	player.burned.connect(func(_cause: StringName) -> void: _flash_left = flash_time)
 	orders.book.order_added.connect(
 		func(order: OrderBook.Order) -> void: tickets.add_child(Ticket.new(order, ticket_linger))
 	)
 
 
 func _process(delta: float) -> void:
+	_flash_left = maxf(_flash_left - delta, 0.0)
+	flash.color.a = 0.6 * _flash_left / flash_time
 	prompt.text = player.focused.prompt_text(player) if player.focused else ""
 	fill_bar.visible = chute.filling != null
 	if chute.filling:

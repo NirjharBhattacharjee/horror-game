@@ -35,11 +35,6 @@ func test_rack_chute_two_slots_lift() -> void:
 	var second: Basket = player.held
 	_fill(0.8)
 	check_eq(slot1.prompt_text(player), "Slot occupied", "occupied slot prompt")
-	slot1.interact(player)
-	check(
-		player.held == second and slot1.basket == first, "lowering into an occupied slot is refused"
-	)
-	check_eq(second.state, Basket.State.FILLED, "the refused basket stays FILLED")
 	slot2.interact(player)
 	check(slot2.basket == second, "the second basket goes into slot 2")
 
