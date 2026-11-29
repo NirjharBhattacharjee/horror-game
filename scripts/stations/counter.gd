@@ -1,7 +1,9 @@
-## Takes a carton and delivers it. Until T7 it delivers any carton; the last
-## one handed off stays on show.
+## Hands a carton off to the oldest open order, through the OrderManager. With
+## no open order it refuses. The last carton handed off stays on show.
 class_name Counter
 extends Interactable
+
+@export var orders: OrderManager
 
 ## The last carton handed off, or null.
 var carton: Basket
@@ -22,14 +24,14 @@ func _process(_delta: float) -> void:
 
 func prompt_text(player: Node) -> String:
 	var held: Basket = player.held
-	if held and held.state == Basket.State.BAGGED:
-		return "E: hand off the carton"
-	return "Bring a carton"
+	if not held or held.state != Basket.State.BAGGED:
+		return "Bring a carton"
+	return "E: hand off the carton" if orders.has_open_order() else "No open order"
 
 
 func interact(player: Node) -> void:
 	var held: Basket = player.held
-	if held and held.deliver():
+	if held and orders.hand_off(held):
 		carton = held
 		player.held = null
 		event.emit(&"handed_off", {"basket": held})

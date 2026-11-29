@@ -23,7 +23,9 @@ func test_lifted_basket_to_delivered() -> void:
 	rail.interact(player)
 	check(player.held == null and rail.hooks[0] == first, "the basket hangs on hook 1")
 	check_eq(first.state, Basket.State.DRAINING, "hung basket drains")
-	check_eq(rail.prompt_text(player), "Draining: %d s" % config.drain_time, "draining prompt")
+	check_eq(
+		rail.prompt_text(player), "Draining: %d s" % ceili(config.drain_time), "draining prompt"
+	)
 	rail.interact(player)
 	check(player.held == null and rail.hooks[0] == first, "taking a draining basket is refused")
 
@@ -71,6 +73,7 @@ func test_lifted_basket_to_delivered() -> void:
 	cartons.interact(player)
 	check(player.held == first and tray.batch == null, "the batch is scooped into a carton")
 	check_eq(first.state, Basket.State.BAGGED, "bagged")
+	main.get_node("OrderManager")._process(config.first_order_delay)
 	check_eq(counter.prompt_text(player), "E: hand off the carton", "hand-off prompt")
 	counter.interact(player)
 	check(player.held == null and counter.carton == first, "the carton goes on the counter")

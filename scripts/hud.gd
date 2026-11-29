@@ -1,22 +1,87 @@
-## Crosshair, the prompt of whatever the player is looking at, and the fill
-## bar (with the full-portion zone marked) while the player fills at the chute.
+## Crosshair, the prompt of whatever the player is looking at, the fill bar
+## (with the full-portion zone marked) while the player fills at the chute, one
+## ticket per order, the perfect/okay/fail counts, and the end-of-shift summary.
 extends CanvasLayer
+
+const TICKET_COLORS := {
+	OrderBook.Result.PENDING: Color(0.15, 0.15, 0.15, 0.85),
+	OrderBook.Result.PERFECT: Color(0.2, 0.6, 0.2, 0.85),
+	OrderBook.Result.OKAY: Color(0.75, 0.65, 0.15, 0.85),
+	OrderBook.Result.FAIL: Color(0.7, 0.15, 0.15, 0.85),
+}
+
+## Seconds a resolved ticket stays on screen. Presentation only.
+@export var ticket_linger := 3.0
 
 @onready var player: Node = $"../Player"
 @onready var chute: FryChute = $"../Kitchen/FryChute"
+@onready var orders: OrderManager = $"../OrderManager"
 @onready var prompt: Label = $Prompt
 @onready var fill_bar: Control = $FillBar
 @onready var fill_level: Control = $FillBar/Level
+@onready var tickets: Container = $Tickets
+@onready var counts: Label = $Counts
+@onready var summary: Control = $Summary
+@onready var summary_text: Label = $Summary/Text
+
+
+## One order's ticket: a label and a countdown bar, recoloured once resolved.
+class Ticket:
+	extends ColorRect
+	var order: OrderBook.Order
+	## Seconds left on screen once resolved.
+	var linger: float
+	var label := Label.new()
+	var bar := ColorRect.new()
+
+	func _init(for_order: OrderBook.Order, linger_time: float) -> void:
+		order = for_order
+		linger = linger_time
+		custom_minimum_size = Vector2(260, 44)
+		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.offset_left = 8
+		add_child(label)
+		bar.anchor_top = 0.85
+		bar.anchor_bottom = 1.0
+		add_child(bar)
 
 
 func _ready() -> void:
 	var zone: Control = $FillBar/Zone
 	zone.anchor_left = owner.config.fill_min
 	zone.anchor_right = owner.config.fill_max
+	orders.book.order_added.connect(
+		func(order: OrderBook.Order) -> void: tickets.add_child(Ticket.new(order, ticket_linger))
+	)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	prompt.text = player.focused.prompt_text(player) if player.focused else ""
 	fill_bar.visible = chute.filling != null
 	if chute.filling:
 		fill_level.anchor_right = chute.filling.fill
+	for ticket: Ticket in tickets.get_children():
+		_update_ticket(ticket, delta)
+	var c := orders.book.counts()
+	var tally := "Perfect %d   Okay %d   Fail %d" % [c[&"perfect"], c[&"okay"], c[&"fail"]]
+	counts.text = tally
+	summary.visible = orders.shift_over
+	summary_text.text = "Shift over\n\n%s\n\nR: restart" % tally
+
+
+func _update_ticket(ticket: Ticket, delta: float) -> void:
+	var order := ticket.order
+	ticket.color = TICKET_COLORS[order.result]
+	if order.result == OrderBook.Result.PENDING:
+		ticket.label.text = "Order %d   %d s" % [order.id, ceili(order.time_left)]
+		ticket.bar.anchor_right = order.time_left / owner.config.order_time_limit
+		return
+	ticket.linger -= delta
+	if ticket.linger <= 0.0:
+		ticket.free()
+		return
+	ticket.bar.visible = false
+	var text := "Order %d: %s" % [order.id, OrderBook.Result.keys()[order.result]]
+	if not order.flaws.is_empty():
+		text += " (%s)" % ", ".join(PackedStringArray(order.flaws)).replace("_", " ")
+	ticket.label.text = text
