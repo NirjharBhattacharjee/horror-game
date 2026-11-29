@@ -1,9 +1,21 @@
 extends TestCase
 
 
+## Records the hold and release calls the player routes to it.
+class Stub:
+	extends Interactable
+	var holds := 0
+	var releases := 0
+
+	func interact_hold(_player: Node, _delta: float) -> void:
+		holds += 1
+
+	func interact_release(_player: Node) -> void:
+		releases += 1
+
+
 func test_focus_prompt_highlight_and_event() -> void:
-	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
-	tree.root.add_child(main)
+	var main := _spawn_main()
 	var player: Node = main.get_node("Player")
 	var hud_prompt: Label = main.get_node("HUD/Prompt")
 	var slot: Interactable = main.get_node("Kitchen/OilSlot1")
@@ -30,7 +42,34 @@ func test_focus_prompt_highlight_and_event() -> void:
 	main.free()
 
 
-## Stand at `from` and point the camera at `target`, then let physics run.
+func test_hold_and_release_reach_the_pressed_object() -> void:
+	var main := _spawn_main()
+	var player: Node = main.get_node("Player")
+	var stub := Stub.new()
+	stub.position = Vector3(0, 0, -1)
+	main.get_node("Kitchen").add_child(stub)
+
+	await _aim(player, Vector3(0, 0, 0.5), Vector3(0, 0.6, -0.6))
+	check(player.focused == stub, "looking at the stub focuses it")
+	_press(true)
+	for i in 3:
+		await tree.process_frame
+	check(stub.holds > 0, "holding E calls interact_hold")
+	check_eq(stub.releases, 0, "no release while E is held")
+	_press(false)
+	await tree.process_frame
+	await tree.process_frame
+	check_eq(stub.releases, 1, "releasing E calls interact_release once")
+	main.free()
+
+
+func _spawn_main() -> Node:
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	tree.root.add_child(main)
+	return main
+
+
+## Stand at `from` and point the camera at `target`, then let physics and the HUD run.
 func _aim(player: Node, from: Vector3, target: Vector3) -> void:
 	player.global_position = from
 	var camera: Camera3D = player.get_node("Camera")
@@ -39,6 +78,8 @@ func _aim(player: Node, from: Vector3, target: Vector3) -> void:
 	camera.rotation.x = asin(dir.y)
 	for i in 3:
 		await tree.physics_frame
+	# process_frame fires before nodes' _process, so wait two for the HUD to update.
+	await tree.process_frame
 	await tree.process_frame
 
 
