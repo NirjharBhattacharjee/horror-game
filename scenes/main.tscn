@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/stations/cartons.gd" id="13_cartons"]
 [ext_resource type="Script" path="res://scripts/stations/counter.gd" id="14_counter"]
 [ext_resource type="Script" path="res://scripts/order_manager.gd" id="15_orders"]
+[ext_resource type="Script" path="res://scripts/audio/audio_cues.gd" id="16_audio"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
 radius = 0.3
@@ -235,3 +236,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="AudioCues" type="Node" parent="."]
+script = ExtResource("16_audio")

@@ -69,7 +69,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_flash_left = maxf(_flash_left - delta, 0.0)
-	flash.color.a = 0.6 * _flash_left / flash_time
+	flash.color.a = 0.6 * _flash_left / flash_time if flash_time > 0.0 else 0.0
 	prompt.text = player.focused.prompt_text(player) if player.focused else ""
 	fill_bar.visible = chute.filling != null
 	if chute.filling:
