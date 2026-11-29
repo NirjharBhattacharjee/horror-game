@@ -83,6 +83,25 @@ func test_input_ignored_during_stun_and_stun_ends() -> void:
 	main.free()
 
 
+func test_burn_at_the_chute_releases_before_wasting() -> void:
+	_spawn()
+	var chute: FryChute = main.get_node("Kitchen/FryChute")
+	var stopped: Array[Basket.State] = []
+	chute.event.connect(
+		func(event_name: StringName, data: Dictionary) -> void:
+			if event_name == &"fill_stopped":
+				stopped.append(data.basket.state)
+	)
+	var held := _filled(0.0)
+	player.held = held
+	player._pressed = chute
+	player._process(0.1)
+	player.burn(&"hot_oil")
+	check_eq(stopped, [Basket.State.FILLED] as Array[Basket.State], "fill_stopped sees the basket")
+	check_eq(held.state, Basket.State.WASTED, "then the basket is wasted")
+	main.free()
+
+
 func _spawn() -> void:
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	tree.root.add_child(main)

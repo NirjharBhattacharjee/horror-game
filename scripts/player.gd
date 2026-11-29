@@ -45,10 +45,11 @@ func waste_held() -> void:
 
 ## Wastes the held item, stuns the player for `burn_stun_time`, and emits `burned`.
 func burn(cause: StringName) -> void:
-	waste_held()
+	# Release first, so the station sees the basket before it is wasted.
 	if _pressed:
 		_pressed.interact_release(self)
 	_pressed = null
+	waste_held()
 	stun_left = owner.config.burn_stun_time
 	burned.emit(cause)
 
