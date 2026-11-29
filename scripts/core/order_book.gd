@@ -45,9 +45,10 @@ func add_order(is_fake := false) -> Order:
 	return order
 
 
-## An order whose clock reaches zero fails.
+## An order whose clock reaches zero fails. Iterates a copy, so an order added
+## from an order_resolved handler is not ticked by the same delta.
 func tick(delta: float) -> void:
-	for order in orders:
+	for order in orders.duplicate():
 		if order.result != Result.PENDING:
 			continue
 		order.time_left = maxf(order.time_left - delta, 0.0)

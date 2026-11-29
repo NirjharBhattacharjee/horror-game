@@ -50,6 +50,17 @@ func test_fails_when_clock_reaches_exactly_zero() -> void:
 	check_eq(resolved.size(), 1, "resolved once")
 
 
+func test_order_added_on_resolve_keeps_full_clock() -> void:
+	var book := OrderBook.new(cfg)
+	var spawned: Array = []
+	book.order_resolved.connect(func(_o: OrderBook.Order) -> void: spawned.append(book.add_order()))
+	book.add_order()
+	book.tick(cfg.order_time_limit)
+	check_eq(spawned.size(), 1, "one order spawned on resolve")
+	check_eq(spawned[0].time_left, cfg.order_time_limit, "full clock")
+	check_eq(spawned[0].result, R.PENDING, "still pending")
+
+
 func test_hand_off_after_timeout_goes_to_next() -> void:
 	var book := OrderBook.new(cfg)
 	var first := book.add_order()
