@@ -98,7 +98,8 @@ jobs:
         with:
           name: fry-station-${{ matrix.build }}
           path: build
-      # Runs 120 frames headless; any non-zero exit fails the job.
+      # Runs 120 frames headless. Fails on a non-zero exit or any engine/script error.
+      # The log file is read rather than stdout: the Windows build has no console.
       - name: Run
         run: |
           cd build
@@ -108,7 +109,13 @@ jobs:
             macos)
               unzip -q FryStation.zip
               bin="$(find . -path '*.app/Contents/MacOS/*' -type f | head -n1)"
+              [ -n "$bin" ] || { echo "no .app binary"; exit 1; }
               codesign -dv "$(dirname "$(dirname "$(dirname "$bin")")")"
               ;;
           esac
-          "$bin" --headless --quit-after 120
+          log="$(pwd -W 2>/dev/null || pwd)/run.log" # pwd -W: a Windows path for the Windows build
+          status=0
+          "$bin" --headless --quit-after 120 --log-file "$log" || status=$?
+          cat "$log"
+          if grep -E '^(SCRIPT )?ERROR' "$log"; then echo "engine errors in log"; exit 1; fi
+          exit "$status"
