@@ -26,7 +26,7 @@ if [[ -z "${GODOT:-}" ]]; then
   GODOT="$DIR/$BIN"
   if [[ ! -x "$GODOT" ]]; then
     mkdir -p "$DIR"
-    TMP="$(mktemp -d)"
+    TMP="$(mktemp -d "$DIR.tmp.XXXXXX")" # same filesystem, so mv is a rename
     trap 'rm -rf "$TMP"' EXIT
     echo "godot.sh: downloading $ZIP" >&2
     curl -fsSL -o "$TMP/$ZIP" "https://github.com/godotengine/godot/releases/download/$VERSION/$ZIP"
@@ -35,7 +35,13 @@ if [[ -z "${GODOT:-}" ]]; then
     else
       echo "$SHA512  $TMP/$ZIP" | shasum -a 512 -c - >/dev/null
     fi
-    unzip -q -o "$TMP/$ZIP" -d "$DIR"
+    # Unzip beside the download and move it in whole, so an interrupted run
+    # never leaves a truncated binary in the cache.
+    unzip -q "$TMP/$ZIP" -d "$TMP/out"
+    rm -rf "${DIR:?}/${BIN%%/*}"
+    mv "$TMP/out/${BIN%%/*}" "$DIR/"
+    rm -rf "$TMP"
+    trap - EXIT
   fi
 fi
 
