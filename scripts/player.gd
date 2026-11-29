@@ -1,7 +1,11 @@
 ## First-person player: WASD to move, mouse to look, E on whatever the camera
 ## points at within `interact_range`. Esc frees the mouse, a click captures it.
-## Carries one item at most (`held`); Q wastes it.
+## Carries one item at most (`held`); Q wastes it. A burn wastes it too and
+## ignores all input for `burn_stun_time`.
 extends CharacterBody3D
+
+## Emitted once per burn. `cause` is `hot_oil`, `splash_occupied` or `splash_over`.
+signal burned(cause: StringName)
 
 const PITCH_LIMIT := deg_to_rad(85.0)
 
@@ -13,6 +17,8 @@ const PITCH_LIMIT := deg_to_rad(85.0)
 var focused: Interactable
 ## The one item in hand, or null. A carton is a basket in BAGGED.
 var held: Basket
+## Seconds of burn stun left. Input is ignored while it is above zero.
+var stun_left := 0.0
 
 ## The interactable E was pressed on, held until E is released.
 var _pressed: Interactable
@@ -37,7 +43,17 @@ func waste_held() -> void:
 		held = null
 
 
+## Wastes the held item, stuns the player for `burn_stun_time`, and emits `burned`.
+func burn(cause: StringName) -> void:
+	waste_held()
+	_pressed = null
+	stun_left = owner.config.burn_stun_time
+	burned.emit(cause)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if stun_left > 0.0:
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera.rotation.x = clampf(
@@ -58,6 +74,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	stun_left = maxf(stun_left - delta, 0.0)
 	_hand.basket = held
 	if _pressed:
 		_pressed.interact_hold(self, delta)
@@ -65,6 +82,8 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
+	if stun_left > 0.0:
+		input = Vector2.ZERO
 	var move := transform.basis * Vector3(input.x, 0, input.y) * move_speed
 	velocity.x = move.x
 	velocity.z = move.z

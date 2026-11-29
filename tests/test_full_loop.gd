@@ -76,6 +76,18 @@ func test_order_two_at_the_cook_point() -> void:
 	main.free()
 
 
+func test_basket_past_cook_point_before_order_one() -> void:
+	_spawn()
+	var basket := Basket.new(config)
+	basket.add_fill(0.8)
+	player.held = basket
+	slot1.interact(player)
+	slot1._process(config.second_order_cook_fraction * config.cook_time)
+	orders._process(config.first_order_delay)
+	check_eq(orders.book.orders.size(), 2, "order 2 spawns with order 1")
+	main.free()
+
+
 func test_unsalted_order_is_okay() -> void:
 	_spawn()
 	player.held = _bagged()
