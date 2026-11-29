@@ -36,11 +36,11 @@ func prompt_text(player: Node) -> String:
 		return "Hands full" if _drained() else "Only a lifted basket hangs here"
 	if _drained():
 		return "E: take the drained basket"
+	var left := INF
 	for basket in hooks:
 		if basket:
-			var left := ceili(owner.config.drain_time - basket.drain_clock)
-			return "Draining: %d s" % left
-	return "Nothing on the rail"
+			left = minf(left, owner.config.drain_time - basket.drain_clock)
+	return "Draining: %d s" % ceili(left) if left < INF else "Nothing on the rail"
 
 
 func interact(player: Node) -> void:

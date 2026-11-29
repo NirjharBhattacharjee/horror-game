@@ -30,6 +30,8 @@ func prompt_text(player: Node) -> String:
 		return "Tray is full" if batch else "E: tip the fries onto the tray"
 	if not batch:
 		return "Tray is empty"
+	if batch.salted:
+		return "Scoop the fries into a carton"
 	return "Salt the fries, then scoop them into a carton"
 
 

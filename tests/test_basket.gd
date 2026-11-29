@@ -139,7 +139,7 @@ func test_overdone_edge() -> void:
 
 
 func test_burnt_at_exactly_burn_time() -> void:
-	var burn_time := cfg.cook_time + cfg.grace_window + cfg.overcook_limit
+	var burn_time := cfg.burn_time()
 	var early := _basket_in(S.COOKING)
 	early.tick(burn_time - 0.001)
 	check_eq(early.state, S.READY, "just before burn time")
@@ -215,7 +215,7 @@ func _filled(amount: float) -> Basket:
 ## Drives a new basket to `state` through the public API.
 func _basket_in(state: int) -> Basket:
 	var b := Basket.new(cfg)
-	var burn_time := cfg.cook_time + cfg.grace_window + cfg.overcook_limit
+	var burn_time := cfg.burn_time()
 	var steps: Array[Callable] = [
 		b.add_fill.bind(cfg.fill_min),
 		b.lower,

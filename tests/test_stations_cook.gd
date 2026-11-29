@@ -81,7 +81,7 @@ func test_bin_and_q_waste_the_held_basket() -> void:
 	slot1.basket = Basket.new(config)
 	slot1.basket.add_fill(0.8)
 	slot1.basket.lower()
-	slot1._process(config.cook_time + config.grace_window + config.overcook_limit)
+	slot1._process(config.burn_time())
 	var burnt := slot1.basket
 	slot1.interact(player)
 	check(player.held == burnt and burnt.state == Basket.State.BURNT, "a BURNT basket lifts")
@@ -127,7 +127,7 @@ func test_fill_bar_shows_while_filling() -> void:
 
 func test_fry_color() -> void:
 	var cfg := GameConfig.new()
-	var burn := cfg.cook_time + cfg.grace_window + cfg.overcook_limit
+	var burn := cfg.burn_time()
 	check_eq(BasketView.fry_color(0.0, cfg), BasketView.PALE, "pale at the start")
 	check(BasketView.fry_color(cfg.cook_time, cfg).is_equal_approx(BasketView.GOLDEN), "golden")
 	check(BasketView.fry_color(burn, cfg).is_equal_approx(BasketView.DARK), "dark at burn")
