@@ -18,26 +18,26 @@ func test_focus_prompt_highlight_and_event() -> void:
 	var main := _spawn_main()
 	var player: Node = main.get_node("Player")
 	var hud_prompt: Label = main.get_node("HUD/Prompt")
-	var slot: Interactable = main.get_node("Kitchen/OilSlot1")
+	var rack: Interactable = main.get_node("Kitchen/BasketRack")
 	var events: Array[StringName] = []
-	slot.event.connect(
+	rack.event.connect(
 		func(event_name: StringName, _data: Dictionary) -> void: events.append(event_name)
 	)
 
-	await _aim(player, Vector3(-0.6, 0, -2.3), Vector3(-0.6, 0.6, -3.1))
-	check(player.focused == slot, "looking at OilSlot1 focuses it")
-	check(slot.highlighted, "the focused station is highlighted")
-	check_eq(hud_prompt.text, "E: use oil slot 1", "HUD prompt")
+	await _aim(player, Vector3(-3.0, 0, -2.3), Vector3(-3.0, 0.6, -3.1))
+	check(player.focused == rack, "looking at BasketRack focuses it")
+	check(rack.highlighted, "the focused station is highlighted")
+	check_eq(hud_prompt.text, "E: take a basket", "HUD prompt")
 
 	_press(true)
 	await tree.process_frame
 	_press(false)
 	await tree.process_frame
-	check_eq(events, [&"used"] as Array[StringName], "E emits event(used) once")
+	check_eq(events, [&"basket_taken"] as Array[StringName], "E reaches the rack once")
 
 	await _aim(player, Vector3(-2.9, 0, 0), Vector3(-4, 1.6, 0))
 	check(player.focused == null, "looking at a wall clears focus")
-	check(not slot.highlighted, "looking away clears the highlight")
+	check(not rack.highlighted, "looking away clears the highlight")
 	check_eq(hud_prompt.text, "", "looking away clears the prompt")
 	main.free()
 

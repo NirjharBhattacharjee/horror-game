@@ -1,5 +1,6 @@
 ## First-person player: WASD to move, mouse to look, E on whatever the camera
 ## points at within `interact_range`. Esc frees the mouse, a click captures it.
+## Carries one item at most (`held`); Q wastes it.
 extends CharacterBody3D
 
 const PITCH_LIMIT := deg_to_rad(85.0)
@@ -10,9 +11,12 @@ const PITCH_LIMIT := deg_to_rad(85.0)
 
 ## The interactable under the crosshair, or null.
 var focused: Interactable
+## The one item in hand, or null. A carton is a basket in BAGGED.
+var held: Basket
 
 ## The interactable E was pressed on, held until E is released.
 var _pressed: Interactable
+var _hand := BasketView.new()
 
 @onready var camera: Camera3D = $Camera
 @onready var ray: RayCast3D = $Camera/Ray
@@ -21,6 +25,16 @@ var _pressed: Interactable
 func _ready() -> void:
 	ray.target_position = Vector3(0, 0, -interact_range)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_hand.config = owner.config
+	_hand.position = Vector3(0.3, -0.35, -0.6)
+	camera.add_child(_hand)
+
+
+## Wastes the held item, if any, and empties the hand.
+func waste_held() -> void:
+	if held:
+		held.waste()
+		held = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -33,6 +47,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event.is_action_pressed(&"drop"):
+		waste_held()
 	elif event.is_action_pressed(&"interact") and focused:
 		_pressed = focused
 		_pressed.interact(self)
@@ -42,6 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_hand.basket = held
 	if _pressed:
 		_pressed.interact_hold(self, delta)
 
