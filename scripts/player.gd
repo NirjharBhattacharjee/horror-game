@@ -46,6 +46,8 @@ func waste_held() -> void:
 ## Wastes the held item, stuns the player for `burn_stun_time`, and emits `burned`.
 func burn(cause: StringName) -> void:
 	waste_held()
+	if _pressed:
+		_pressed.interact_release(self)
 	_pressed = null
 	stun_left = owner.config.burn_stun_time
 	burned.emit(cause)

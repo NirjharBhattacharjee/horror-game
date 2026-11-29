@@ -312,7 +312,7 @@ Acceptance:
 - The fries in a basket change colour: pale to golden over the cook, golden to dark until burnt. The colour comes from one pure function, tested at the start, at `cook_time` and at the burn point.
 - An oil slot ticks its basket from `_process`. Nothing else moves the cook clock.
 - Stations emit `event`: `basket_taken`, `fill_stopped`, `basket_lowered`, `basket_lifted`, `item_binned`.
-- A headless test runs rack, chute, slot 1, a tick of `cook_time`, and a lift, with a second basket in slot 2 at the same time. It also checks that lowering an `EMPTY` basket, lowering into an occupied slot and lifting while `COOKING` are all refused, and that the bin and Q both waste the held basket.
+- A headless test runs rack, chute, slot 1, a tick of `cook_time`, and a lift, with a second basket in slot 2 at the same time. It also checks that lowering an `EMPTY` basket and lifting while `COOKING` are refused (lowering into an occupied slot splashes since T8), and that the bin and Q both waste the held basket.
 
 ### T6. Stations II: drain rail, tray, salt, cartons, counter (medium)
 
