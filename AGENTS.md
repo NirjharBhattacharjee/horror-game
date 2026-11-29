@@ -26,8 +26,8 @@ Stop and report `BLOCKED` before crossing any of these.
 
 1. **Original and unbranded.** The game's world uses no real restaurant's or food brand's names, logos, mascots, slogans, menu-item names or trade dress, and recreates nothing from an existing game (names, characters, art, music, levels). This covers code, scenes, assets, UI text, docs, commit messages and PRs. The restaurant is fictional and unnamed.
 2. **v0.1 scope.** One room, one station, one loop. No story, scares, other stations, customers, manager, menus or save system.
-3. **One config.** Every rule value (times, thresholds, rates) lives in `GameConfig`. No timing number is written into logic.
-4. **Rules run on `tick(delta)`.** Scripts in `scripts/core/` use no nodes, no `Timer`, no `await` on timers and no wall clock. Scene scripts only translate input and draw state.
+3. **One config.** Every rule value (times, thresholds, rates) lives in `GameConfig`. No timing number is written into logic. Timings that are presentation only (how long a resolved ticket stays, the red flash, the beep repeat) are `@export`s or constants on the view that uses them, not `GameConfig` keys.
+4. **Rules run on `tick(delta)`.** Scripts in `scripts/core/` use no nodes, no `Timer`, no `await` on timers and no wall clock. Scene scripts tick the core objects they hold from `_process`. They may also keep countdowns of their own (the `OrderManager` spawn schedule, the player's burn stun), as long as the duration comes from `GameConfig` and the countdown is stepped by `delta`, so a test can advance it. Beyond that, scene scripts only translate input and draw state.
 5. **Grey-box and generated.** Built-in meshes and CSG only. Sounds are synthesised in code. No imported model, texture, font or audio file, and no addon.
 6. **Free and offline.** No paid service, SDK, asset or CI runner. No account sign-up. No network call or telemetry in the game.
 7. **Hooks stay, switched off.** Every station keeps its `event` signal, each audio cue keeps its own bus, and `OrderManager.inject_fake_order()` stays. Nothing in v0.1 uses them to scare.

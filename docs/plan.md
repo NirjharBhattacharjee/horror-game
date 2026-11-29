@@ -64,7 +64,7 @@ tools/                       check.sh, godot.sh
 
 **Rules** (`scripts/core/`) are plain `RefCounted` or `Resource` scripts. They take a `GameConfig`, hold state, and move forward only when something calls `tick(delta)`. They never touch nodes, `Timer`, or the wall clock. A test can cook a basket for 180 s in no real time.
 
-**Scene scripts** turn input into rule calls and draw the result. Whatever holds a basket ticks it from `_process`: an oil slot ticks the basket in its oil, the rail ticks the baskets hanging on it, `OrderManager` ticks the order book.
+**Scene scripts** turn input into rule calls and draw the result. Whatever holds a basket ticks it from `_process`: an oil slot ticks the basket in its oil, the rail ticks the baskets hanging on it, `OrderManager` ticks the order book. A scene script may also keep a countdown of its own (the spawn schedule in `OrderManager`, the stun on the player). It takes the duration from `GameConfig` and steps it by `delta`, so a test can advance it.
 
 There are no autoloads. Scene scripts read the config from the `config` export on `Main`.
 
@@ -85,7 +85,7 @@ Main (Node3D)                    @export var config: GameConfig
 
 ### Config
 
-Rule values live in `GameConfig`. Tasks may add keys, and each new key gets a default and a row in the README tuning table.
+Rule values live in `GameConfig`. T2 creates the tuning table in the README, with one row per key. A later task that adds a key adds its default and its row.
 
 | Key | Default | From |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Rule values live in `GameConfig`. Tasks may add keys, and each new key gets a de
 | `first_order_delay` | 3 s | plan |
 | `second_order_cook_fraction` | 0.5 | plan |
 
-The number of oil slots is the number of `OilSlot` nodes in the scene, not a config value. Movement speed, mouse sensitivity and interact range are `@export`s on the player, because they are feel, not rules.
+The number of oil slots is the number of `OilSlot` nodes in the scene, not a config value. Movement speed, mouse sensitivity and interact range are `@export`s on the player, because they are feel, not rules. Presentation-only timings (how long a resolved ticket stays, the red flash, the beep repeat) are `@export`s or constants on the view that uses them, for the same reason.
 
 ### Basket
 
@@ -129,12 +129,12 @@ stateDiagram-v2
 - `add_fill(amount)` works in `EMPTY` and `FILLED`, and clamps at 1.0. Topping up is allowed until the basket is lowered.
 - `portion()` is `SHORT` below `fill_min`, `OVER` above `fill_max`, and `FULL` between them, both ends included.
 - `tick(delta)` moves the cook clock in `COOKING` and `READY` and the drain clock in `DRAINING`. It does nothing in any other state. One large tick must land in the right state: from `COOKING`, a tick longer than everything lands in `BURNT`.
-- `lift()` stops the cook clock and sets `overdone` when the clock is past `cook_time + grace_window`.
-- A `BURNT` basket comes out of the oil with no state change. The only thing left to do with it is waste it.
+- `lift()` on a `READY` basket stops the cook clock, moves it to `LIFTED`, and sets `overdone` when the clock is past `cook_time + grace_window`.
+- `lift()` on a `BURNT` basket returns `true` and the state stays `BURNT`, with no `state_changed`. It is the one allowed call that changes no state. The only thing left to do with that basket is waste it.
 - `salt()` sets `salted` in `IN_TRAY`.
 - `flaws()` returns any of `short_portion`, `unsalted`, `overdone`.
 - `cook_progress()` runs from 0 to 1 over the cook. The fry colour and the sizzle volume read it.
-- A transition that is not allowed returns `false` and changes nothing. `state_changed(from, to)` fires once per change.
+- Any other call that is not allowed returns `false` and changes nothing. `state_changed(from, to)` fires once per change.
 
 ### Orders
 
@@ -247,11 +247,12 @@ Acceptance:
 
 ### T2. Core rules: `GameConfig` and the `Basket` state machine (hard)
 
-Files: `scripts/core/game_config.gd`, `config/game_config.tres`, `scripts/core/basket.gd`, `tests/test_game_config.gd`, `tests/test_basket.gd`.
+Files: `scripts/core/game_config.gd`, `config/game_config.tres`, `scripts/core/basket.gd`, `tests/test_game_config.gd`, `tests/test_basket.gd`, `README.md`.
 
 Acceptance:
 
 - `GameConfig` is a `Resource` with the keys and defaults in section 3.
+- `README.md` gains a tuning table: every `GameConfig` key, its default and what it does.
 - `GameConfig.validate()` returns a list of problems: a time that is zero or negative (`drain_time` may be zero), a fill zone that is not `0 < fill_min < fill_max <= 1`, `order_time_limit <= cook_time`, a `second_order_cook_fraction` outside 0 to 1. The shipped `.tres` returns none.
 - `Basket` is a `RefCounted` built from a `GameConfig`. It behaves exactly as section 3 describes and uses no node, timer or clock API.
 - Tests cover every allowed transition, at least one refused transition per state, and these edges:
@@ -261,6 +262,7 @@ Acceptance:
   - a lift at exactly `cook_time + grace_window` is not overdone;
   - `BURNT` arrives at `cook_time + grace_window + overcook_limit`;
   - one large tick from `COOKING` lands in `BURNT`;
+  - `lift()` on a `BURNT` basket returns `true`, the state stays `BURNT`, and `state_changed` does not fire;
   - `tick` changes nothing in untimed states;
   - `drain_time = 0` drains on the next tick;
   - `waste()` from every state that allows it;
