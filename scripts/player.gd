@@ -161,9 +161,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event is InputEventMouseMotion and not controlled:
-		rotate_y(-event.relative.x * mouse_sensitivity)
+		rotate_y(-event.relative.x * mouse_sensitivity * Settings.mouse_scale)
 		head.rotation.x = clampf(
-			head.rotation.x - event.relative.y * mouse_sensitivity, -PITCH_LIMIT, PITCH_LIMIT
+			head.rotation.x - event.relative.y * mouse_sensitivity * Settings.mouse_scale,
+			-PITCH_LIMIT,
+			PITCH_LIMIT
 		)
 	elif event.is_action_pressed(&"toggle_flashlight"):
 		flashlight.visible = not flashlight.visible
