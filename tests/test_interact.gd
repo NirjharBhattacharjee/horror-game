@@ -95,6 +95,9 @@ func test_host_refuses_through_a_wall() -> void:
 	wall.global_position = Vector3(0, 1.5, -0.6)
 	await tree.physics_frame
 	check_eq(player.handle_request(1, probe), "out of reach", "a wall in between")
+	wall.collision_layer = 2  # where a teammate's Rescue handle lives
+	await tree.physics_frame
+	check_eq(player.handle_request(1, probe), "", "a teammate's handle does not block")
 	wall.free()
 	await tree.physics_frame
 	check_eq(player.handle_request(1, probe), "", "seen once the wall is gone")
