@@ -56,6 +56,15 @@ func test_struggle_alone_reaches_one() -> void:
 	check(presses <= ceili(1.0 / config.struggle_step) + 1, "in about 1 / struggle_step presses")
 
 
+func test_a_struggle_skips_that_ticks_decay() -> void:
+	var p := _new()
+	p.struggle(false)
+	p.tick(0.3, 0)
+	check_eq(p.progress, config.struggle_step, "no decay on a tick with a struggle")
+	p.tick(0.1, 0)
+	check(p.progress < config.struggle_step, "decays again on a quiet tick")
+
+
 func test_fling_keeps_a_share_and_comes_every_interval() -> void:
 	var p := _new()
 	p.tick(config.fling_interval - 1.0, 0)
