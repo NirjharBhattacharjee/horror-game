@@ -1,6 +1,10 @@
 # BOND
 
-BOND, a co-op horror game; work in progress.
+BOND (working title) is a first-person co-op horror game for one to four players; work in progress. A cleaning crew spends three nights in an empty rental house doing a job that is really an exorcism.
+
+- [docs/spec.md](docs/spec.md): what the game is
+- [docs/plan.md](docs/plan.md): the design and the task list
+- [AGENTS.md](AGENTS.md): the rules for anyone, human or agent, changing this repo
 
 ## How to play
 
@@ -33,12 +37,7 @@ A grey-box first-person prototype of one fast-food task: dropping fries.
 
 ## Status
 
-v0.1 is playable: one room, one fry station, two overlapping orders per shift. Play it, then fill in [docs/playtest.md](docs/playtest.md).
-
-- [docs/spec.md](docs/spec.md): the prototype spec
-- [docs/plan.md](docs/plan.md): the design and the task list
-- [docs/playtest.md](docs/playtest.md): the playtest checklist
-- [AGENTS.md](AGENTS.md): the rules for anyone, human or agent, changing this repo
+v0.1 is playable: one room, one fry station, two overlapping orders per shift.
 
 ## Controls
 
