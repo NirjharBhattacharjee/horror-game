@@ -15,6 +15,28 @@ const CUES := {
 	&"amb_wind": [&"Ambience", "amb/wind.ogg"],
 	&"amb_fridge": [&"Ambience", "amb/fridge.ogg"],
 	&"amb_room": [&"Ambience", "amb/room.ogg"],
+	&"step_carpet":
+	[
+		&"Footsteps",
+		"step/carpet_1.wav",
+		"step/carpet_2.wav",
+		"step/carpet_3.wav",
+		"step/carpet_4.wav"
+	],
+	&"step_wood":
+	[&"Footsteps", "step/wood_1.wav", "step/wood_2.wav", "step/wood_3.wav", "step/wood_4.wav"],
+	&"step_tile":
+	[&"Footsteps", "step/tile_1.wav", "step/tile_2.wav", "step/tile_3.wav", "step/tile_4.wav"],
+	&"step_concrete":
+	[
+		&"Footsteps",
+		"step/concrete_1.wav",
+		"step/concrete_2.wav",
+		"step/concrete_3.wav",
+		"step/concrete_4.wav",
+	],
+	&"step_grass":
+	[&"Footsteps", "step/grass_1.wav", "step/grass_2.wav", "step/grass_3.wav", "step/grass_4.wav"],
 	&"possum": [&"World", "world/possum_1.wav", "world/possum_2.wav", "world/possum_3.wav"],
 	&"creak": [&"World", "world/creak_1.wav", "world/creak_2.wav", "world/creak_3.wav"],
 	&"knock": [&"World", "world/knock_1.wav", "world/knock_2.wav", "world/knock_3.wav"],

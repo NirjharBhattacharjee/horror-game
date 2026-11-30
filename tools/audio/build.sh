@@ -9,7 +9,7 @@ OUT=assets/audio
 WORK=${1:-$(mktemp -d)}
 DL=$WORK/dl
 X=$WORK/x
-mkdir -p "$DL" "$X" "$OUT"/{amb,world,voice,scare}
+mkdir -p "$DL" "$X" "$OUT"/{amb,step,world,voice,scare}
 UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
 OGA=https://opengameart.org/sites/default/files
 
@@ -66,6 +66,7 @@ loop() {
 # ---- downloads ----
 kenney impact-sounds
 fetch "$OGA/RPGsounds_Kenney.zip"
+fetch "$OGA/Fantozzi-footsteps.7z"
 fetch "$OGA/crickets-oneloop.mp3"
 fetch "$OGA/windy_ambiance.ogg"
 fetch "$OGA/amb_fridge_loop_1.wav"
@@ -90,6 +91,7 @@ fetch "$OGA/horror_hit_soundpack_1.zip"
 
 unpack "$DL/kenney_impact-sounds.zip" impact
 unpack "$DL/RPGsounds_Kenney.zip" rpg
+unpack "$DL/Fantozzi-footsteps.7z" fantozzi
 unpack "$DL/scrapes.zip" scrapes
 unpack "$DL/qubodupSqueakyRat.7z" rat
 unpack "$DL/100-CC0-wood-metal-SFX.zip" woodmetal
@@ -112,6 +114,20 @@ loop "$DL/amb_fridge_loop_1.wav" "$OUT/amb/fridge.ogg"
 # Room tone: outside air as heard through closed walls.
 loop "$DL/wind%20background%20noise%202.wav" "$OUT/amb/room.ogg" \
 	"atrim=0:40,lowpass=f=250,lowpass=f=250,afade=t=in:d=2,afade=t=out:st=38:d=2" -12
+
+# ---- footsteps: Kenney Impact Sounds, tile from Fantozzi's stone steps ----
+for s in carpet wood concrete grass; do
+	for i in 0 1 2 3; do
+		shot "$X/impact/Audio/footstep_${s}_00$i.ogg" "$OUT/step/${s}_$((i + 1)).wav" anull -6
+	done
+done
+i=1
+for f in StoneL1 StoneR1 StoneL2 StoneR2; do
+	# Hard soles on stone, brightened and given a short tiled-room slap.
+	shot "$(find_one fantozzi "Fantozzi-$f.flac")" "$OUT/step/tile_$i.wav" \
+		"highpass=f=250,aecho=0.8:0.4:23:0.25" -6
+	i=$((i + 1))
+done
 
 # ---- house noises ----
 # Possums in the roof: scurrying and chitters through the ceiling.
