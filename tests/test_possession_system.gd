@@ -238,6 +238,20 @@ func test_the_victim_view_follows_state_and_leaves_the_body_alone() -> void:
 	await _teardown()
 
 
+func test_reduce_shake_keeps_only_the_look_down_and_edges() -> void:
+	await _setup(false)
+	Settings.reduce_shake = true
+	system.start(1)
+	system._process(system.fx_fade)
+	var cam := victim.camera
+	check(system.vignette.visible, "red edges stay")
+	check(cam.rotation.x < -1.0, "still looking down")
+	check_eq(cam.rotation.z, 0.0, "no roll")
+	check_eq(cam.position, Vector3.ZERO, "no shake")
+	Settings.reduce_shake = false
+	await _teardown()
+
+
 func test_teammates_see_the_body_jitter_in_place() -> void:
 	await _setup(true)
 	system.start(2)

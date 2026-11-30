@@ -297,8 +297,12 @@ func _victim_view(me: Player, delta: float) -> void:
 		return
 	_view_on = true
 	_fx_time += delta
-	var shake := lerpf(shake_min, shake_max, progress)
 	var pitch := lerpf(0.0, -look_down - me.head.rotation.x, _fx)
+	if Settings.reduce_shake:
+		me.camera.rotation = Vector3(pitch, 0.0, 0.0)
+		me.camera.position = Vector3.ZERO
+		return
+	var shake := lerpf(shake_min, shake_max, progress)
 	me.camera.rotation = Vector3(pitch, 0.0, _fx * roll_max * sin(_fx_time * roll_speed))
 	var x := rng.randf_range(-1, 1) * (shake + _jolt_left)
 	me.camera.position = _fx * Vector3(x, rng.randf_range(-1, 1) * shake, 0)

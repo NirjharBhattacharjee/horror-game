@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://jjx2dwxlgm5o" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Resource" path="res://config/game_config.tres" id="2_config"]
+[ext_resource type="Script" uid="uid://u6ymm3484ani" path="res://scripts/settings.gd" id="3_settings"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -127,6 +128,14 @@ text = "Resume"
 [node name="Fullscreen" type="Button" parent="UI/Pause/Center/Box"]
 custom_minimum_size = Vector2(0, 40)
 text = "Fullscreen"
+
+[node name="SettingsScroll" type="ScrollContainer" parent="UI/Pause/Center/Box"]
+custom_minimum_size = Vector2(320, 260)
+horizontal_scroll_mode = 0
+
+[node name="Settings" type="VBoxContainer" parent="UI/Pause/Center/Box/SettingsScroll"]
+size_flags_horizontal = 3
+script = ExtResource("3_settings")
 
 [node name="Leave" type="Button" parent="UI/Pause/Center/Box"]
 custom_minimum_size = Vector2(0, 40)
