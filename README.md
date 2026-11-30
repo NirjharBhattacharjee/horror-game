@@ -108,6 +108,7 @@ Every rule value lives in `config/game_config.tres` (the `GameConfig` resource, 
 | `dread_starts` | 0, 0.3, 0.6 | Dread at the start of nights 1, 2, 3. |
 | `dread_caps` | 0.5, 0.8, 1.0 | The most dread nights 1, 2, 3 allow. |
 | `seal_time` | 2 | Hold to seal a cabinet. |
+| `hatch_open_time` | 2 | Hold to open the hatch on night 3. |
 | `salt_time` | 1.5 | Hold to lay a salt line. |
 | `salt_bag_charges` | 4 | Salt charges the supply crate gives per refill. |
 | `photo_cooldown` | 2 | Time between camera flashes. |
