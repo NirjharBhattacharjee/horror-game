@@ -1,241 +1,131 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/interactable.gd" id="1_inter"]
-[ext_resource type="Script" path="res://scripts/player.gd" id="2_player"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="3_hud"]
-[ext_resource type="Script" path="res://scripts/main.gd" id="4_main"]
-[ext_resource type="Resource" path="res://config/game_config.tres" id="5_config"]
-[ext_resource type="Script" path="res://scripts/stations/basket_rack.gd" id="6_rack"]
-[ext_resource type="Script" path="res://scripts/stations/fry_chute.gd" id="7_chute"]
-[ext_resource type="Script" path="res://scripts/stations/oil_slot.gd" id="8_slot"]
-[ext_resource type="Script" path="res://scripts/stations/bin.gd" id="9_bin"]
-[ext_resource type="Script" path="res://scripts/stations/drain_rail.gd" id="10_rail"]
-[ext_resource type="Script" path="res://scripts/stations/tray.gd" id="11_tray"]
-[ext_resource type="Script" path="res://scripts/stations/salt_shaker.gd" id="12_salt"]
-[ext_resource type="Script" path="res://scripts/stations/cartons.gd" id="13_cartons"]
-[ext_resource type="Script" path="res://scripts/stations/counter.gd" id="14_counter"]
-[ext_resource type="Script" path="res://scripts/order_manager.gd" id="15_orders"]
-[ext_resource type="Script" path="res://scripts/audio/audio_cues.gd" id="16_audio"]
+[ext_resource type="Script" uid="uid://jjx2dwxlgm5o" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Resource" path="res://config/game_config.tres" id="2_config"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
-radius = 0.3
-height = 1.8
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+config = ExtResource("2_config")
 
-[node name="Main" type="Node3D"]
-script = ExtResource("4_main")
-config = ExtResource("5_config")
+[node name="World" type="Node3D" parent="."]
 
-[node name="Kitchen" type="Node3D" parent="."]
+[node name="Players" type="Node3D" parent="."]
 
-[node name="Floor" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
-use_collision = true
-size = Vector3(8.4, 0.2, 8.4)
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../Players")
 
-[node name="WallNorth" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -4)
-use_collision = true
-size = Vector3(8.4, 3, 0.2)
+[node name="UI" type="CanvasLayer" parent="."]
 
-[node name="WallSouth" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 4)
-use_collision = true
-size = Vector3(8.4, 3, 0.2)
-
-[node name="WallWest" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.5, 0)
-use_collision = true
-size = Vector3(0.2, 3, 8.4)
-
-[node name="WallEast" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.5, 0)
-use_collision = true
-size = Vector3(0.2, 3, 8.4)
-
-[node name="Filler1" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.45, -1.8)
-use_collision = true
-size = Vector3(0.8, 0.9, 1.0)
-
-[node name="Filler2" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.45, 2.6)
-use_collision = true
-size = Vector3(0.8, 0.9, 1.2)
-
-[node name="Filler3" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.45, 3.3)
-use_collision = true
-size = Vector3(0.8, 0.9, 1.0)
-
-[node name="Filler4" type="CSGBox3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 0.45, 3.5)
-use_collision = true
-size = Vector3(1.2, 0.9, 0.8)
-
-[node name="Light" type="OmniLight3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0)
-omni_range = 10.0
-
-[node name="BasketRack" type="StaticBody3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.0, 0, -3.5)
-script = ExtResource("6_rack")
-label = "basket rack"
-
-[node name="FryChute" type="StaticBody3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, -3.5)
-script = ExtResource("7_chute")
-label = "fry chute"
-
-[node name="OilSlot1" type="StaticBody3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, -3.5)
-script = ExtResource("8_slot")
-label = "oil slot 1"
-
-[node name="OilSlot2" type="StaticBody3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, -3.5)
-script = ExtResource("8_slot")
-label = "oil slot 2"
-
-[node name="DrainRail" type="StaticBody3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0, -3.5)
-script = ExtResource("10_rail")
-label = "drain rail"
-
-[node name="Tray" type="StaticBody3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -2.0)
-script = ExtResource("11_tray")
-label = "tray"
-size = Vector3(0.8, 0.9, 1)
-
-[node name="SaltShaker" type="StaticBody3D" parent="Kitchen" node_paths=PackedStringArray("tray")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, -0.8)
-script = ExtResource("12_salt")
-tray = NodePath("../Tray")
-label = "salt shaker"
-size = Vector3(0.8, 0.9, 1)
-
-[node name="Cartons" type="StaticBody3D" parent="Kitchen" node_paths=PackedStringArray("tray")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0, 0.4)
-script = ExtResource("13_cartons")
-tray = NodePath("../Tray")
-label = "cartons"
-size = Vector3(0.8, 0.9, 1)
-
-[node name="Counter" type="StaticBody3D" parent="Kitchen" node_paths=PackedStringArray("orders")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0, 3.5)
-script = ExtResource("14_counter")
-orders = NodePath("../../OrderManager")
-label = "counter"
-size = Vector3(2, 0.9, 0.8)
-
-[node name="Bin" type="StaticBody3D" parent="Kitchen"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, 1.0)
-script = ExtResource("9_bin")
-label = "bin"
-size = Vector3(0.8, 0.9, 1)
-
-[node name="Player" type="CharacterBody3D" parent="."]
-script = ExtResource("2_player")
-
-[node name="Shape" type="CollisionShape3D" parent="Player"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-shape = SubResource("CapsuleShape3D_player")
-
-[node name="Camera" type="Camera3D" parent="Player"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
-current = true
-
-[node name="Ray" type="RayCast3D" parent="Player/Camera"]
-
-[node name="OrderManager" type="Node" parent="."]
-script = ExtResource("15_orders")
-
-[node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("3_hud")
-
-[node name="Crosshair" type="Label" parent="HUD"]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -6.0
-offset_top = -12.0
-offset_right = 6.0
-offset_bottom = 12.0
-text = "+"
-horizontal_alignment = 1
-
-[node name="Prompt" type="Label" parent="HUD"]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -200.0
-offset_top = -80.0
-offset_right = 200.0
-offset_bottom = -50.0
-horizontal_alignment = 1
-
-[node name="FillBar" type="ColorRect" parent="HUD"]
+[node name="Info" type="Label" parent="UI"]
 visible = false
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -120.0
-offset_right = 150.0
-offset_bottom = -100.0
-color = Color(0.1, 0.1, 0.1, 0.8)
-
-[node name="Zone" type="ColorRect" parent="HUD/FillBar"]
-anchor_left = 0.7
-anchor_right = 0.9
-anchor_bottom = 1.0
-color = Color(0.2, 0.7, 0.2, 0.6)
-
-[node name="Level" type="ColorRect" parent="HUD/FillBar"]
-anchor_top = 0.3
-anchor_bottom = 0.7
-color = Color(0.95, 0.9, 0.6, 1)
-
-[node name="Counts" type="Label" parent="HUD"]
 offset_left = 16.0
-offset_top = 12.0
-offset_right = 316.0
-offset_bottom = 38.0
+offset_top = 16.0
+offset_right = 816.0
+offset_bottom = 64.0
 
-[node name="Tickets" type="VBoxContainer" parent="HUD"]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -276.0
-offset_top = 12.0
-offset_right = -16.0
-offset_bottom = 300.0
+[node name="Hint" type="Label" parent="UI"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -40.0
+offset_right = 616.0
+offset_bottom = -16.0
+grow_vertical = 0
+text = "Esc: menu   F: flashlight   F11: fullscreen"
 
-[node name="Summary" type="ColorRect" parent="HUD"]
-visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -160.0
-offset_top = -90.0
-offset_right = 160.0
-offset_bottom = 90.0
-color = Color(0, 0, 0, 0.8)
-
-[node name="Text" type="Label" parent="HUD/Summary"]
+[node name="Menu" type="ColorRect" parent="UI"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-horizontal_alignment = 1
-vertical_alignment = 1
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.03, 0.04, 1)
 
-[node name="AudioCues" type="Node" parent="."]
-script = ExtResource("16_audio")
+[node name="Center" type="CenterContainer" parent="UI/Menu"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="UI/Menu/Center"]
+custom_minimum_size = Vector2(360, 0)
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="UI/Menu/Center/Box"]
+theme_override_font_sizes/font_size = 56
+text = "BOND"
+horizontal_alignment = 1
+
+[node name="Message" type="Label" parent="UI/Menu/Center/Box"]
+modulate = Color(1, 0.75, 0.6, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Host" type="Button" parent="UI/Menu/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Host"
+
+[node name="Address" type="LineEdit" parent="UI/Menu/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "Host's IP address"
+
+[node name="Join" type="Button" parent="UI/Menu/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Join"
+
+[node name="PortRow" type="HBoxContainer" parent="UI/Menu/Center/Box"]
+
+[node name="Label" type="Label" parent="UI/Menu/Center/Box/PortRow"]
+text = "Port"
+
+[node name="Port" type="SpinBox" parent="UI/Menu/Center/Box/PortRow"]
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 65535.0
+value = 7777.0
+
+[node name="Solo" type="Button" parent="UI/Menu/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Solo"
+
+[node name="Quit" type="Button" parent="UI/Menu/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Quit"
+
+[node name="Pause" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="UI/Pause"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Box" type="VBoxContainer" parent="UI/Pause/Center"]
+custom_minimum_size = Vector2(240, 0)
+theme_override_constants/separation = 10
+
+[node name="Resume" type="Button" parent="UI/Pause/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Resume"
+
+[node name="Fullscreen" type="Button" parent="UI/Pause/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Fullscreen"
+
+[node name="Leave" type="Button" parent="UI/Pause/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Quit to menu"
+
+[node name="Quit" type="Button" parent="UI/Pause/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Quit game"

@@ -6,19 +6,21 @@ const ACTIONS: Array[StringName] = [
 	&"move_left",
 	&"move_right",
 	&"interact",
-	&"drop",
-	&"restart",
+	&"toggle_flashlight",
+	&"toggle_fullscreen",
 ]
 
 
-func test_main_scene_root() -> void:
+func test_main_scene_opens_on_the_menu() -> void:
 	var path: String = ProjectSettings.get_setting("application/run/main_scene")
 	check_eq(path, "res://scenes/main.tscn", "main scene path")
 	var main := (load(path) as PackedScene).instantiate()
 	tree.root.add_child(main)
 	await tree.process_frame
-	check(main is Node3D, "root is a Node3D")
 	check_eq(main.name, &"Main", "root name")
+	check(main.menu.visible, "the menu shows")
+	check(not main.playing, "no game running")
+	check_eq(main.port.value, 7777.0, "port field holds the default port")
 	main.free()
 
 
