@@ -115,6 +115,8 @@ var _refusal_left := 0.0
 var _fx := 0.0
 var _fx_time := 0.0
 var _jolt_left := 0.0
+## Whether the camera was last posed by the view, so it is reset only once.
+var _view_on := false
 
 @onready var hud: CanvasLayer = $Hud
 @onready var bar: ProgressBar = $Hud/Bar
@@ -272,8 +274,9 @@ func _show(players: Node, delta: float) -> void:
 
 
 ## The victim's own camera: pinned looking down with a slow roll, shaking harder
-## as the rescue fills, jolted by each fling, with red edges that pulse. Only the
-## Camera node moves (it is not synced); the body and Head stay where they are.
+## as the rescue fills, jolted sideways by each fling, with red edges that pulse.
+## Only the Camera node moves (it is not synced); the body and Head stay where
+## they are. On release the camera snaps level at once and only the edges fade.
 func _victim_view(me: Player, delta: float) -> void:
 	var on := me != null and me.state == Player.State.POSSESSED
 	var step := delta / fx_fade if fx_fade > 0.0 else 1.0
@@ -284,16 +287,21 @@ func _victim_view(me: Player, delta: float) -> void:
 		return
 	if _fx == 0.0:
 		_fx_time = 0.0
-		_jolt_left = 0.0
-		me.camera.transform = Transform3D.IDENTITY
-		return
-	_fx_time += delta
 	var pulse := 0.5 + 0.5 * sin(_fx_time * TAU * vignette_pulse)
 	vignette.modulate.a = _fx * lerpf(vignette_min, vignette_max, pulse)
-	var shake := lerpf(shake_min, shake_max, progress) + _jolt_left
+	if not on:
+		if _view_on:
+			_jolt_left = 0.0
+			me.camera.transform = Transform3D.IDENTITY
+		_view_on = false
+		return
+	_view_on = true
+	_fx_time += delta
+	var shake := lerpf(shake_min, shake_max, progress)
 	var pitch := lerpf(0.0, -look_down - me.head.rotation.x, _fx)
 	me.camera.rotation = Vector3(pitch, 0.0, _fx * roll_max * sin(_fx_time * roll_speed))
-	me.camera.position = _fx * shake * Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), 0)
+	var x := rng.randf_range(-1, 1) * (shake + _jolt_left)
+	me.camera.position = _fx * Vector3(x, rng.randf_range(-1, 1) * shake, 0)
 
 
 ## Everyone else's possessed body shivers in place (the mesh only).
