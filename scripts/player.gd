@@ -57,6 +57,7 @@ func _ready() -> void:
 	hud.visible = local
 	ray.target_position = Vector3(0, 0, -reach)
 	ray.add_exception(self)
+	ray.enabled = local
 	set_physics_process(local)
 	set_process(local)
 	set_process_unhandled_input(local)
@@ -80,13 +81,13 @@ func pin_to(at: Vector3) -> void:
 
 func press_interact() -> void:
 	release_interact()
-	if focused and state == State.FREE and not controlled:
+	if is_instance_valid(focused) and state == State.FREE and not controlled:
 		_pressed = focused
 		_pressed.interact(self)
 
 
 func release_interact() -> void:
-	if _pressed:
+	if is_instance_valid(_pressed):
 		_pressed.interact_release(self)
 	_pressed = null
 
@@ -105,12 +106,27 @@ func handle_request(sender: int, target: Interactable) -> String:
 		return "not free"
 	if target == null:
 		return "nothing there"
-	if head.global_position.distance_to(target.global_position) > reach + reach_slack:
+	var far := head.global_position.distance_to(target.global_position) > reach + reach_slack
+	if far or not _can_see(target):
 		return "out of reach"
 	if not target.can_use(self):
 		return "refused"
 	target.use(self)
 	return ""
+
+
+## Whether nothing but players stands between this head and the middle of `target`.
+func _can_see(target: Interactable) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(
+		head.global_position, target.global_position + Vector3(0, target.size.y / 2, 0)
+	)
+	var players: Array[RID] = []
+	for node in get_parent().get_children():
+		if node is Player:
+			players.append(node.get_rid())
+	query.exclude = players
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.is_empty() or hit.collider == target
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -136,6 +152,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(focused):
+		focused = null
+	if not is_instance_valid(_pressed):
+		_pressed = null
 	if _pressed and (_pressed != focused or state != State.FREE):
 		release_interact()
 	if _pressed:

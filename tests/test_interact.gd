@@ -84,6 +84,35 @@ func test_host_refuses_out_of_reach() -> void:
 	_teardown()
 
 
+func test_host_refuses_through_a_wall() -> void:
+	await _setup()
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(2, 3, 0.1)
+	wall.add_child(shape)
+	view.add_child(wall)
+	wall.global_position = Vector3(0, 1.5, -0.6)
+	await tree.physics_frame
+	check_eq(player.handle_request(1, probe), "out of reach", "a wall in between")
+	wall.free()
+	await tree.physics_frame
+	check_eq(player.handle_request(1, probe), "", "seen once the wall is gone")
+	_teardown()
+
+
+func test_freed_focus_and_press_are_dropped() -> void:
+	await _setup()
+	player.focused = probe
+	player.press_interact()
+	probe.free()
+	player._process(0.1)
+	check(player.focused == null, "a freed focus is cleared")
+	player.press_interact()
+	player.release_interact()
+	_teardown()
+
+
 func test_crosshair_focuses_highlights_and_prompts() -> void:
 	await _setup()
 	await tree.physics_frame

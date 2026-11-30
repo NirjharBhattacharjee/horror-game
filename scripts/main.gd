@@ -3,10 +3,10 @@
 ## res://scenes/house.tscn when it exists, else a flat floor; players spawn at
 ## the world's nodes in group `spawn`. Esc opens the pause menu. Leaving, a
 ## failed join or losing the host returns to the main menu with a message.
-## This is the world root: at start it adds every scene in SYSTEMS_DIR as a
-## child, sorted by file name. Systems find each other as siblings
-## (`get_node_or_null("../Night")`), and the host sends each one's `snapshot()`
-## to a peer that joins, which passes it to that system's `apply_snapshot`.
+## This is the world root: each game start adds every scene in SYSTEMS_DIR under
+## `Systems`, sorted by file name, and the menu frees them. Systems find each
+## other as siblings (`get_node_or_null("../Night")`). A joiner asks the host for
+## each system's `snapshot()` and passes it to that system's `apply_snapshot`.
 extends Node
 
 const SYSTEMS_DIR := "res://scenes/systems"
@@ -31,6 +31,7 @@ var _join_left := 0.0
 
 @onready var world: Node3D = $World
 @onready var players: Node3D = $Players
+@onready var systems_root: Node = $Systems
 @onready var spawner: MultiplayerSpawner = $PlayerSpawner
 @onready var menu: Control = $UI/Menu
 @onready var message: Label = $UI/Menu/Center/Box/Message
@@ -50,7 +51,6 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	load_systems(SYSTEMS_DIR)
 	spawner.spawn_function = _spawn_player
 	port.value = config.default_port
 	var box := $UI/Menu/Center/Box
@@ -96,13 +96,13 @@ static func scene_files(files: PackedStringArray) -> PackedStringArray:
 	return out
 
 
-## Adds every scene in `dir` as a child and to `systems`. A missing dir adds none.
+## Adds every scene in `dir` under `Systems` and to `systems`. A missing dir adds none.
 func load_systems(dir: String) -> void:
 	if not DirAccess.dir_exists_absolute(dir):
 		return
 	for file in scene_files(DirAccess.get_files_at(dir)):
 		var system := (load(dir.path_join(file)) as PackedScene).instantiate()
-		add_child(system)
+		systems_root.add_child(system)
 		systems.append(system)
 
 
@@ -155,6 +155,12 @@ func show_menu(text: String) -> void:
 	host_addresses = PackedStringArray()
 	for child in world.get_children() + players.get_children():
 		child.queue_free()
+	# Out of the tree now, so a game started this frame reuses the names, and no
+	# host-only system ticks at the menu (the offline peer counts as the server).
+	for system in systems_root.get_children():
+		systems_root.remove_child(system)
+		system.queue_free()
+	systems.clear()
 	menu.visible = true
 	pause_menu.visible = false
 	info.visible = false
@@ -232,8 +238,11 @@ func _start() -> void:
 	info.visible = true
 	var path := HOUSE if ResourceLoader.exists(HOUSE) else FLAT
 	world.add_child((load(path) as PackedScene).instantiate())
+	load_systems(SYSTEMS_DIR)
 	if multiplayer.is_server():
 		_add_player(multiplayer.get_unique_id())
+	else:
+		_send_snapshots.rpc_id(1)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -274,13 +283,21 @@ func _spawn_player(data: Array) -> Node:
 func _on_peer_connected(id: int) -> void:
 	if multiplayer.is_server() and playing:
 		_add_player(id)
-		for system in systems:
-			_apply_snapshot.rpc_id(id, system.name, system.snapshot())
+
+
+## Host only: a joiner whose systems exist asks for their state.
+@rpc("any_peer", "call_remote", "reliable")
+func _send_snapshots() -> void:
+	if not multiplayer.is_server() or not playing:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	for system in systems:
+		_apply_snapshot.rpc_id(id, system.name, system.snapshot())
 
 
 @rpc("authority", "call_remote", "reliable")
 func _apply_snapshot(system: StringName, data: Dictionary) -> void:
-	var node := get_node_or_null(NodePath(String(system)))
+	var node := systems_root.get_node_or_null(NodePath(String(system)))
 	if node in systems:
 		node.apply_snapshot(data)
 

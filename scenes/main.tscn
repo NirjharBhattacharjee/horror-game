@@ -11,6 +11,8 @@ config = ExtResource("2_config")
 
 [node name="Players" type="Node3D" parent="."]
 
+[node name="Systems" type="Node" parent="."]
+
 [node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
 spawn_path = NodePath("../Players")
 

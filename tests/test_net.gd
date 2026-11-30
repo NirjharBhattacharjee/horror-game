@@ -48,7 +48,7 @@ func test_host_and_client_connect_and_sync() -> void:
 	client = _add_main("Client")
 	for main: Node in [host, client]:
 		main.load_systems("res://tests/fixtures/systems")
-	host.get_node("Alpha").data = {"sealed": [2, 5]}
+	host.get_node("Systems/Alpha").data = {"sealed": [2, 5]}
 	check_eq(host.host(PORT), OK, "host starts")
 	check(not host.host_addresses.is_empty() or IP.get_local_addresses().size() <= 2, "host IPs")
 	check_eq(client.join("127.0.0.1", PORT), OK, "client starts connecting")
@@ -66,7 +66,7 @@ func test_host_and_client_connect_and_sync() -> void:
 	check(mine.camera.current and not theirs.camera.current, "only the client's own camera")
 	check(theirs.body.visible, "the host's body is visible to the client")
 	check(not _flat_near(mine.position, theirs.position), "different spawn points")
-	var alpha: Node = client.get_node("Alpha")
+	var alpha: Node = client.get_node("Systems/Alpha")
 	await _until(func() -> bool: return alpha.applied > 0)
 	check_eq(alpha.data, {"sealed": [2, 5]}, "the joiner got the host's snapshot")
 
