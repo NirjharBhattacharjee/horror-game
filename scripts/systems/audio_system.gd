@@ -1,7 +1,8 @@
 ## The Audio system: the mix, on every peer. No rules, nothing networked; it
 ## listens to the other systems and the house.
 ## - Each `room` area sends the 3D sources in it to its reverb bus.
-## - A 3D source in another room from the listener goes through `Muffled`.
+## - A 3D source in another room from the listener goes through `Muffled<bus>`
+##   (low-passed, then its own bus, so its volume slider still applies).
 ## - The ambience bed: insects and wind outside (faint and muffled indoors),
 ##   room tone indoors, the fridge as a 3D source in the kitchen.
 ## - The drone follows the doors between the listener and the Occupant.
@@ -118,6 +119,13 @@ func doors(a: String, b: String) -> int:
 	return -1 if a == "" or b == "" or not _main else _main.graph.distance(a, b)
 
 
+## The muffled bus that feeds `bus`: `Muffled<bus>`, or plain `Muffled`
+## (which goes to Master) for a bus with none.
+static func muffled_bus(bus: StringName) -> StringName:
+	var own := StringName(MUFFLED + bus)
+	return own if AudioServer.get_bus_index(own) >= 0 else MUFFLED
+
+
 ## Whether a source in `source_room` is heard muffled from `listener`: any
 ## other room, by the house graph, not a raycast. Outside every room is never muffled.
 func muffled(source_room: String, listener: String) -> bool:
@@ -176,7 +184,8 @@ func _mix_sources(here: String) -> void:
 		if not source.has_meta("bus"):
 			source.set_meta("bus", source.bus)
 		var there: String = _main.graph.room_at(source.global_position)
-		source.bus = MUFFLED if muffled(there, here) else source.get_meta("bus")
+		var own: StringName = source.get_meta("bus")
+		source.bus = muffled_bus(own) if muffled(there, here) else own
 
 
 func _mix_beds(here: String, delta: float) -> void:
@@ -186,7 +195,7 @@ func _mix_beds(here: String, delta: float) -> void:
 	var outside_db := through_wall_db if indoor else 0.0
 	for bed: AudioStreamPlayer in [_insects, _wind]:
 		if bed:
-			bed.bus = MUFFLED if indoor else &"Ambience"
+			bed.bus = muffled_bus(&"Ambience") if indoor else &"Ambience"
 			bed.volume_db = outside_db
 	if _insects:
 		_insects.volume_db = maxf(outside_db + linear_to_db(insect_gain), -80.0)
