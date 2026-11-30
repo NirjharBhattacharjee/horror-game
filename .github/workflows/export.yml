@@ -56,25 +56,25 @@ jobs:
         run: |
           mkdir -p build/linux build/windows build/macos
           tools/godot.sh --headless --import
-          tools/godot.sh --headless --export-release Linux build/linux/FryStation.x86_64
-          tools/godot.sh --headless --export-release Windows build/windows/FryStation.exe
-          tools/godot.sh --headless --export-release macOS build/macos/FryStation.zip
+          tools/godot.sh --headless --export-release Linux build/linux/BOND.x86_64
+          tools/godot.sh --headless --export-release Windows build/windows/BOND.exe
+          tools/godot.sh --headless --export-release macOS build/macos/BOND.zip
           ls -lR build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fry-station-linux
+          name: bond-linux
           path: build/linux/
           retention-days: 7
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fry-station-windows
+          name: bond-windows
           path: build/windows/
           retention-days: 7
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fry-station-macos
+          name: bond-macos
           path: build/macos/
           retention-days: 7
           if-no-files-found: error
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: fry-station-${{ matrix.build }}
+          name: bond-${{ matrix.build }}
           path: build
       # Runs 120 frames headless. Fails on a non-zero exit or any engine/script error.
       # The log file is read rather than stdout: the Windows build has no console.
@@ -104,10 +104,10 @@ jobs:
         run: |
           cd build
           case "${{ matrix.build }}" in
-            linux) chmod +x FryStation.x86_64; bin=./FryStation.x86_64 ;; # artifacts drop the exec bit
-            windows) bin=./FryStation.exe ;;
+            linux) chmod +x BOND.x86_64; bin=./BOND.x86_64 ;; # artifacts drop the exec bit
+            windows) bin=./BOND.exe ;;
             macos)
-              unzip -q FryStation.zip
+              unzip -q BOND.zip
               bin="$(find . -path '*.app/Contents/MacOS/*' -type f | head -n1)"
               [ -n "$bin" ] || { echo "no .app binary"; exit 1; }
               codesign -dv "$(dirname "$(dirname "$(dirname "$bin")")")"
