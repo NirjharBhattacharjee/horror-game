@@ -1,0 +1,32 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/possession_system.gd" id="1_system"]
+
+[node name="Possession" type="Node"]
+script = ExtResource("1_system")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+visible = false
+
+[node name="Hint" type="Label" parent="Hud"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 40.0
+offset_right = 300.0
+offset_bottom = 66.0
+grow_horizontal = 2
+horizontal_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="Hud"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -160.0
+offset_top = 70.0
+offset_right = 160.0
+offset_bottom = 86.0
+grow_horizontal = 2
+max_value = 1.0
+show_percentage = false

@@ -11,6 +11,10 @@ extends CharacterBody3D
 enum State { FREE, POSSESSED, DOWN }
 
 const PITCH_LIMIT := deg_to_rad(85.0)
+## Body and head heights standing and lying down (DOWN).
+const BODY_Y := 0.9
+const HEAD_Y := 1.6
+const LYING_Y := 0.3
 
 @export var move_speed := 3.0
 @export var mouse_sensitivity := 0.003
@@ -21,8 +25,12 @@ const PITCH_LIMIT := deg_to_rad(85.0)
 ## Metres per second the body moves towards a pin while controlled.
 @export var pin_speed := 2.0
 
-## Host-owned, synced.
-var state := State.FREE
+## Host-owned, synced. A downed player lies on the floor.
+var state := State.FREE:
+	set(value):
+		state = value
+		if is_node_ready():
+			_pose()
 var salt_charges := 0
 var candles := 0
 ## The interactable under the crosshair within reach, or null. Owner only.
@@ -33,6 +41,7 @@ var controlled := false
 ## The interactable E was pressed on, until E is released or focus moves.
 var _pressed: Interactable
 var _pin := Vector3.ZERO
+var _pin_speed := 0.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera
@@ -61,6 +70,7 @@ func _ready() -> void:
 	set_physics_process(local)
 	set_process(local)
 	set_process_unhandled_input(local)
+	_pose()
 
 
 ## The peer that owns this player.
@@ -71,12 +81,15 @@ func peer_id() -> int:
 func set_controlled(on: bool) -> void:
 	controlled = on
 	_pin = global_position
+	_pin_speed = 0.0
 	if on:
 		release_interact()
 
 
-func pin_to(at: Vector3) -> void:
+## Sends a controlled body to `at`, at `speed` metres per second (0: `pin_speed`).
+func pin_to(at: Vector3, speed := 0.0) -> void:
 	_pin = at
+	_pin_speed = speed
 
 
 func press_interact() -> void:
@@ -170,7 +183,8 @@ func _physics_process(delta: float) -> void:
 	_update_focus()
 	if controlled:
 		velocity = Vector3.ZERO
-		global_position = global_position.move_toward(_pin, pin_speed * delta)
+		var speed := _pin_speed if _pin_speed > 0.0 else pin_speed
+		global_position = global_position.move_toward(_pin, speed * delta)
 		return
 	var input := Vector2.ZERO
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -180,6 +194,13 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - get_gravity().length() * delta
 	move_and_slide()
+
+
+func _pose() -> void:
+	var down := state == State.DOWN
+	body.rotation.x = PI / 2 if down else 0.0
+	body.position.y = LYING_Y if down else BODY_Y
+	head.position.y = LYING_Y if down else HEAD_Y
 
 
 func _update_focus() -> void:
