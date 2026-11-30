@@ -10,6 +10,26 @@ Every third-party file in this repo. All are CC0 (public domain dedication): no 
 | `assets/audio/amb/wind.ogg` | windy ambient noise | Some Weirdo | <https://opengameart.org/content/windy-ambient-noise> | CC0 | 20–80 s cut, 2 s fades at the seam, peak -3 dB, OGG |
 | `assets/audio/amb/fridge.ogg` | Fridge Loop 1 | Kresiek The Furry | <https://opengameart.org/content/fridge-loop-1> | CC0 | `amb_fridge_loop_1.wav`; peak -3 dB, OGG |
 | `assets/audio/amb/room.ogg` | Mild Wind Background Noise | Bashar3A | <https://opengameart.org/content/mild-wind-background-noise> | CC0 | first 40 s, low-passed at 250 Hz twice (outside air through walls), peak -12 dB, OGG |
+| `assets/audio/step/carpet_1.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_carpet_000.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/carpet_2.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_carpet_001.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/carpet_3.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_carpet_002.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/carpet_4.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_carpet_003.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/wood_1.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_wood_000.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/wood_2.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_wood_001.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/wood_3.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_wood_002.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/wood_4.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_wood_003.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/concrete_1.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_concrete_000.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/concrete_2.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_concrete_001.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/concrete_3.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_concrete_002.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/concrete_4.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_concrete_003.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/grass_1.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_grass_000.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/grass_2.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_grass_001.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/grass_3.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_grass_002.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/grass_4.wav` | Impact Sounds | Kenney | <https://kenney.nl/assets/impact-sounds> | CC0 | `footstep_grass_003.ogg`; mono WAV, peak -6 dB |
+| `assets/audio/step/tile_1.wav` | Fantozzi's Footsteps (Grass/Sand & Stone) | Fantozzi (submitted by qubodup) | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> | CC0 | `Fantozzi-StoneL1.flac`; high-passed at 250 Hz, 23 ms echo (tiled room), mono WAV |
+| `assets/audio/step/tile_2.wav` | Fantozzi's Footsteps (Grass/Sand & Stone) | Fantozzi (submitted by qubodup) | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> | CC0 | `Fantozzi-StoneR1.flac`; high-passed at 250 Hz, 23 ms echo (tiled room), mono WAV |
+| `assets/audio/step/tile_3.wav` | Fantozzi's Footsteps (Grass/Sand & Stone) | Fantozzi (submitted by qubodup) | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> | CC0 | `Fantozzi-StoneL2.flac`; high-passed at 250 Hz, 23 ms echo (tiled room), mono WAV |
+| `assets/audio/step/tile_4.wav` | Fantozzi's Footsteps (Grass/Sand & Stone) | Fantozzi (submitted by qubodup) | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> | CC0 | `Fantozzi-StoneR2.flac`; high-passed at 250 Hz, 23 ms echo (tiled room), mono WAV |
 | `assets/audio/world/possum_1.wav` | Scrapes | AntumDeluge | <https://opengameart.org/content/scrapes> | CC0 | `scrape-4.wav`; low-passed, pitched down 20% (scurrying in the roof) |
 | `assets/audio/world/possum_2.wav` | Squeaky Rat | qubodup | <https://opengameart.org/content/squeaky-rat> | CC0 | `qubodupSqueakyRatAttack.flac`; pitched down 40%, low-passed |
 | `assets/audio/world/possum_3.wav` | Mouse Imitation | AntumDeluge | <https://opengameart.org/content/mouse-imitation> | CC0 | `mouse-2.wav`; pitched down 45%, low-passed |

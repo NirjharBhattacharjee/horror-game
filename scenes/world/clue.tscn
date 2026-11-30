@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/clue.gd" id="1_script"]
+
+[node name="Clue" type="StaticBody3D"]
+script = ExtResource("1_script")
+label = "notes"
+size = Vector3(0.3, 0.08, 0.25)
