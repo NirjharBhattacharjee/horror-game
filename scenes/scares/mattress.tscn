@@ -1,0 +1,12 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/scares/mattress.gd" id="1_scare"]
+[ext_resource type="Script" path="res://scripts/kit_piece.gd" id="2_piece"]
+
+[node name="Mattress" type="Node3D"]
+script = ExtResource("1_scare")
+id = "mattress"
+
+[node name="Mattress" type="MeshInstance3D" parent="."]
+script = ExtResource("2_piece")
+piece = "Mattress"

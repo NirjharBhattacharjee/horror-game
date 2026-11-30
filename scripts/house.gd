@@ -129,12 +129,14 @@ const SALT := [
 	"backyard|corridor",
 ]
 
-## Markers: room node, group, position, metadata.
+## Markers: room node, group, position, metadata. The kitchen's cabinets sit in
+## the kit's doors (`kit`: the kit draws them). The walker passes outside the
+## corridor's long window.
 const MARKERS := [
-	["Kitchen", "cabinet_spot", Vector3(0.5, 0.45, 12.9), {}],
-	["Kitchen", "cabinet_spot", Vector3(1.3, 0.45, 12.9), {}],
-	["Kitchen", "cabinet_spot", Vector3(2.1, 0.45, 12.9), {}],
-	["Kitchen", "cabinet_spot", Vector3(2.9, 0.45, 12.9), {}],
+	["Kitchen", "cabinet_spot", Vector3(0.51, 0.45, 13.02), {"kit": true}],
+	["Kitchen", "cabinet_spot", Vector3(1.34, 0.45, 13.02), {"kit": true}],
+	["Kitchen", "cabinet_spot", Vector3(2.16, 0.45, 13.02), {"kit": true}],
+	["Kitchen", "cabinet_spot", Vector3(2.99, 0.45, 13.02), {"kit": true}],
 	["Bathroom", "cabinet_spot", Vector3(9.3, 0.8, 9.4), {}],
 	["Room2", "cabinet_spot", Vector3(0.4, 0.8, 9.3), {}],
 	["Entrance", "supply_spot", Vector3(7.6, 0.2, 0.8), {}],
@@ -147,15 +149,15 @@ const MARKERS := [
 	["Living", "candle_spot", Vector3(7.5, 0.0, 3.7), {}],
 	["Living", "candle_spot", Vector3(7.7, 0.0, 4.0), {}],
 	["Living", "hatch_spot", Vector3(7.8, 0.4, 3.4), {}],
-	["Corridor", "scare_spot", Vector3(0.6, 0.0, 10.65), {"scare": "walker"}],
-	["Corridor", "scare_spot", Vector3(6.0, 0.0, 10.65), {"scare": "walker"}],
+	["Backyard", "scare_spot", Vector3(3.8, 0.0, 12.4), {"scare": "walker"}],
+	["Backyard", "scare_spot", Vector3(6.4, 0.0, 12.4), {"scare": "walker"}],
 	["Living", "scare_spot", Vector3(7.85, 0.4, 3.4), {"scare": "hatch"}],
 	["Backyard", "scare_spot", Vector3(1.5, 0.0, 17.5), {"scare": "mattress"}],
 	["Backyard", "scare_spot", Vector3(5.0, 0.0, 14.5), {"scare": "mattress"}],
 	["Storage", "scare_spot", Vector3(8.1, 1.2, 11.0), {"scare": "hands"}],
 	["Room2", "scare_spot", Vector3(2.0, 0.02, 7.4), {"scare": "shadow"}],
 	["Room1", "scare_spot", Vector3(2.0, 1.5, 0.2), {"scare": "curtains"}],
-	["Storage", "scare_spot", Vector3(9.3, 0.8, 12.4), {"scare": "knocking"}],
+	["Storage", "scare_spot", Vector3(9.25, 0.8, 10.2), {"scare": "knocking"}],
 ]
 
 ## The look. Rooms with a plaster ceiling rose; rooms with cornices and
