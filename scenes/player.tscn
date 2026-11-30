@@ -58,7 +58,6 @@ target_position = Vector3(0, 0, -2)
 
 [node name="Flashlight" type="SpotLight3D" parent="Head"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, -0.2, 0)
-visible = false
 light_energy = 2.0
 shadow_enabled = true
 spot_range = 15.0

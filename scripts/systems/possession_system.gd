@@ -1,9 +1,10 @@
 ## The Possession system: one possession at a time, begun on the host by
 ## `start(peer_id)` (the Occupant calls it). The host ticks the `Possession`
 ## rule, counts who drags, spends salt, checks the name, and sets the victim
-## `DOWN` on `taken`. Every peer shows the rescue bar and plays the scream at the
-## victim. Only the victim's own peer moves its body (rise, fling, drop), so
-## authority over a player never changes hands.
+## `DOWN` on `taken`, or wakes them at a spawn point when nobody else is free.
+## Every peer shows the rescue bar and plays the scream at the victim. Only the
+## victim's own peer moves its body (rise, fling, drop), so authority over a
+## player never changes hands.
 ## Each player carries a `Rescue` handle on collision layer 2, which the
 ## crosshair sees and bodies pass through. Press interact on a possessed player
 ## to throw salt (with a charge) or hold to drag; hold on a downed one to revive.
@@ -45,6 +46,17 @@ const SFX := "res://scripts/audio/sfx.gd"
 const HANDLE_LAYER := 2
 ## The player capsule's height, for pinning the body under a ceiling.
 const BODY_HEIGHT := 1.8
+## Scream takes, used when their cue exists; `scream_low` plays under each.
+const SCREAMS: Array[StringName] = [&"scream", &"scream_2", &"scream_3"]
+## A second fling ray this high, under window sills.
+const KNEE_HEIGHT := 0.3
+## What a refused name says on the speaker's screen.
+const REFUSALS := {
+	"nobody to free": "Nobody to free",
+	"name unknown": "You don't know its name yet",
+	"cooldown": "Too soon to say it again",
+	"too far": "Too far away to be heard",
+}
 
 ## Furthest a fling throws the body; a wall stops it sooner.
 @export var fling_distance := 3.0
@@ -56,6 +68,8 @@ const BODY_HEIGHT := 1.8
 @export var ceiling_gap := 0.1
 ## How high the body rises where no ceiling is found (outdoors).
 @export var open_rise := 1.5
+## How long a refused name's reason stays on screen.
+@export var refusal_time := 2.5
 
 var config: GameConfig
 ## Host only: the running possession, or null.
@@ -72,10 +86,11 @@ var rng := RandomNumberGenerator.new()
 
 var _main: Node
 var _sfx: GDScript
-var _scream: Node
-var _scream_low := false
+## The two looping scream layers on the victim, while one is possessed.
+var _screams: Array[Node] = []
 var _rise_left := 0.0
 var _speak_held := 0.0
+var _refusal_left := 0.0
 
 @onready var hud: CanvasLayer = $Hud
 @onready var bar: ProgressBar = $Hud/Bar
@@ -115,6 +130,14 @@ func start(peer_id: int) -> bool:
 	victim.state = Player.State.POSSESSED
 	_begin.rpc(peer_id)
 	return true
+
+
+## Host only: drops any running possession without an outcome (a night restart).
+func cancel() -> void:
+	possession = null
+	draggers.clear()
+	if victim_id != 0:
+		_finish.rpc(victim_id, false, Vector3.ZERO, false)
 
 
 ## Host only: `rescuer` used `victim`'s handle (reach, sight and state already checked).
@@ -169,7 +192,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if victim_id != 0 and victim_id == multiplayer.get_unique_id():
+	if victim_id != 0 and victim_id == multiplayer.get_unique_id() and _captured():
 		if event.is_action_pressed(&"interact"):
 			_struggle.rpc_id(1)
 
@@ -194,7 +217,9 @@ func _host_tick(delta: float) -> void:
 
 ## Every peer: the bar, the scream, the victim's rise after a fling, the speak hold.
 func _show(players: Node, delta: float) -> void:
-	hud.visible = victim_id != 0
+	_refusal_left -= delta
+	hud.visible = victim_id != 0 or _refusal_left > 0.0
+	bar.visible = victim_id != 0
 	bar.value = progress
 	_keep_screaming()
 	var me := players.get_node_or_null(str(multiplayer.get_unique_id())) as Player
@@ -208,8 +233,9 @@ func _show(players: Node, delta: float) -> void:
 			if _rise_left <= 0.0:
 				me.pin_to(_ceiling(me))
 		return
-	hint.text = "Drag them down, throw salt, or hold V to say the name"
-	if me.state == Player.State.FREE and Input.is_action_pressed(&"speak"):
+	if _refusal_left <= 0.0:
+		hint.text = "Drag them down, throw salt, or hold V to say the name"
+	if me.state == Player.State.FREE and _captured() and Input.is_action_pressed(&"speak"):
 		var before := _speak_held
 		_speak_held += delta
 		if before < config.name_speak_time and _speak_held >= config.name_speak_time:
@@ -240,22 +266,29 @@ func _attach_handles(players: Node) -> void:
 		player.ray.add_exception(handle)
 
 
-## The scream runs for the whole possession: a new take as each one ends.
+## The scream runs for the whole possession: a take and its low copy, both
+## looping, started together on the victim. A take is picked from the cues that exist.
 func _keep_screaming() -> void:
-	if victim_id == 0 or _sfx == null or is_instance_valid(_scream):
+	if victim_id == 0 or _sfx == null or not _screams.is_empty():
 		return
 	var victim := _player(victim_id)
 	if victim == null:
 		return
-	var cue := &"scream_low" if _scream_low else &"scream"
-	_scream = _sfx.play_3d(victim, cue, victim.head.global_position)
-	_scream_low = not _scream_low
+	var takes := SCREAMS.filter(func(cue: StringName) -> bool: return _sfx.CUES.has(cue))
+	if takes.is_empty():
+		return
+	var at := victim.head.global_position
+	for cue: StringName in [takes[rng.randi_range(0, takes.size() - 1)], &"scream_low"]:
+		var layer: Node = _sfx.play_3d(victim, cue, at)
+		if layer:
+			_screams.append(layer)
 
 
 func _stop_scream() -> void:
-	if is_instance_valid(_scream):
-		_scream.queue_free()
-	_scream = null
+	for layer in _screams:
+		if is_instance_valid(layer):
+			layer.queue_free()
+	_screams.clear()
 
 
 func _on_flung() -> void:
@@ -266,22 +299,28 @@ func _on_flung() -> void:
 
 func _on_freed(how: StringName) -> void:
 	var id := victim_id
-	var victim := _player(id)
-	victim.state = Player.State.FREE
-	var points: Array = _main._spawn_points() if _main and _main.has_method("_spawn_points") else []
-	var wake := how == &"struggled" and not _anyone_free(id) and not points.is_empty()
-	var at: Vector3 = (
-		points[rng.randi_range(0, points.size() - 1)].global_position if wake else Vector3.ZERO
-	)
-	_finish.rpc(id, false, at, wake)
+	_player(id).state = Player.State.FREE
+	var at: Variant = _lone_wake(id) if how == &"struggled" else null
+	_finish.rpc(id, false, at if at != null else Vector3.ZERO, at != null)
 	_end(how)
 
 
+## Dropped, and down until revived; with nobody else free to revive them, they
+## wake at a spawn point instead.
 func _on_taken() -> void:
 	var id := victim_id
-	_player(id).state = Player.State.DOWN
-	_finish.rpc(id, true, Vector3.ZERO, false)
+	var at: Variant = _lone_wake(id)
+	_player(id).state = Player.State.DOWN if at == null else Player.State.FREE
+	_finish.rpc(id, at == null, at if at != null else Vector3.ZERO, at != null)
 	_end(&"taken")
+
+
+## A random spawn point when nobody but `id` is free, else null.
+func _lone_wake(id: int) -> Variant:
+	var points: Array = _main._spawn_points() if _main and _main.has_method("_spawn_points") else []
+	if _anyone_free(id) or points.is_empty():
+		return null
+	return points[rng.randi_range(0, points.size() - 1)].global_position
 
 
 ## Host only: clears the possession and tells the Occupant, when there is one.
@@ -354,9 +393,24 @@ func _stop_drag() -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _say_name() -> void:
-	var speaker := _player(multiplayer.get_remote_sender_id())
-	if multiplayer.is_server() and speaker:
-		say_name(speaker)
+	var sender := multiplayer.get_remote_sender_id()
+	var speaker := _player(sender)
+	if not multiplayer.is_server() or speaker == null:
+		return
+	var why := say_name(speaker)
+	if why != "":
+		_refused.rpc_id(sender, why)
+
+
+## The speaker's peer: why the host refused the name.
+@rpc("authority", "call_local", "reliable")
+func _refused(why: String) -> void:
+	hint.text = REFUSALS.get(why, why)
+	_refusal_left = refusal_time
+
+
+func _captured() -> bool:
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 
 
 func _players() -> Node:
@@ -401,12 +455,15 @@ func _floor(victim: Player, at: Vector3) -> Vector3:
 func _fling_point(victim: Player) -> Vector3:
 	var angle := rng.randf() * TAU
 	var dir := Vector3(cos(angle), 0.0, sin(angle))
-	var from := victim.global_position + Vector3.UP * (BODY_HEIGHT / 2)
-	var to := from + dir * fling_distance
-	var hit := _ray(victim, from, to)
-	if not hit.is_empty():
-		to = hit.position - dir * 0.4
-	return _floor(victim, to - Vector3.UP * (BODY_HEIGHT / 2))
+	var feet := victim.global_position
+	var reach := fling_distance
+	# Chest and knee: a window's pane starts at the sill, so one ray can slip under it.
+	for height: float in [BODY_HEIGHT / 2, KNEE_HEIGHT]:
+		var from := feet + Vector3.UP * height
+		var hit := _ray(victim, from, from + dir * fling_distance)
+		if not hit.is_empty():
+			reach = minf(reach, from.distance_to(hit.position) - 0.4)
+	return _floor(victim, feet + dir * maxf(reach, 0.0))
 
 
 ## A ray through the world (layer 1), ignoring every player.
