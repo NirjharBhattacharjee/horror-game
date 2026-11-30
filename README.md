@@ -10,14 +10,18 @@ BOND, a co-op horror game; work in progress.
    ```
 2. Start the game. The first run downloads Godot 4.7.2 once and checks it.
    - **macOS or Linux:** run `./play.sh` in the repo folder.
-   - **Windows:** double-click `play.bat`. If Windows Firewall asks, click **Allow**.
+   - **Windows:** double-click `play.bat`.
+
+   When you host, Windows Firewall or macOS asks whether to accept incoming connections. Allow it.
 3. One player picks **Host**. Their screen shows their IP address and UDP port 7777.
 4. The other player picks **Join** and types that IP address in.
 
 Where you play from decides which IP to use:
 
-- **Same Wi-Fi:** the host's local IP (it starts with `192.168.` or `10.`) works as it is.
-- **Different houses:** either the host forwards UDP port 7777 on their router to their computer and shares their public IP (search "what is my IP"), or both players join the same VPN, such as [Tailscale](https://tailscale.com) (optional, needs a free account), and the joiner types the host's Tailscale IP.
+- **Same Wi-Fi:** the host's local IP (it starts with `192.168.`, `10.` or `172.16.` to `172.31.`) works as it is.
+- **Different houses:** pick one.
+  - The host forwards UDP port 7777 on their router to their computer and shares their public IP (search "what is my IP"). If the WAN IP on the router's status page differs from that, the internet provider shares one address between customers (carrier-grade NAT) and port forwarding can't work; use a VPN instead.
+  - Both players join the same VPN, such as [Tailscale](https://tailscale.com) (optional, needs a free account), and the joiner types the host's Tailscale IP.
 
 ## Fry Station (old prototype)
 

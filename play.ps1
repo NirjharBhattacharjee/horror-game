@@ -14,31 +14,30 @@ if (-not $Godot) {
   $Dir = Join-Path $env:LOCALAPPDATA "godot\$Version"
   # The console build waits for the game and prints its log in this window.
   $Godot = Join-Path $Dir "Godot_v${Version}_win64_console.exe"
-  if (-not (Test-Path $Godot)) {
+  if (-not (Test-Path -LiteralPath $Godot)) {
     $Tmp = "$Dir.tmp.$PID" # same folder, so the move is a rename
-    New-Item -ItemType Directory -Force $Tmp | Out-Null
+    New-Item -ItemType Directory -Force -Path $Tmp | Out-Null
     try {
       Write-Host "play: downloading $Zip"
       Invoke-WebRequest -UseBasicParsing -OutFile "$Tmp\$Zip" `
         "https://github.com/godotengine/godot/releases/download/$Version/$Zip"
-      if ((Get-FileHash -Algorithm SHA512 "$Tmp\$Zip").Hash -ne $Sha512) {
+      if ((Get-FileHash -Algorithm SHA512 -LiteralPath "$Tmp\$Zip").Hash -ne $Sha512) {
         throw "play: SHA-512 mismatch for $Zip"
       }
       # Unzip beside the download and move it in whole, so an interrupted run
       # never leaves a half-extracted build in the cache.
-      Expand-Archive "$Tmp\$Zip" "$Tmp\out"
-      if (Test-Path $Dir) { Remove-Item -Recurse -Force $Dir }
-      Move-Item "$Tmp\out" $Dir
+      Expand-Archive -LiteralPath "$Tmp\$Zip" -DestinationPath "$Tmp\out"
+      if (Test-Path -LiteralPath $Dir) { Remove-Item -LiteralPath $Dir -Recurse -Force }
+      Move-Item -LiteralPath "$Tmp\out" -Destination $Dir
     } finally {
-      Remove-Item -Recurse -Force $Tmp -ErrorAction SilentlyContinue
+      Remove-Item -LiteralPath $Tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
   }
 }
 
-Set-Location $PSScriptRoot
-if (-not (Test-Path .godot)) {
-  & $Godot --path . --headless --import --quit
-  if ($LASTEXITCODE) { exit $LASTEXITCODE }
-}
+Set-Location -LiteralPath $PSScriptRoot
+# Import every time, so assets that changed since the last pull are picked up.
+& $Godot --path . --headless --import --quit
+if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & $Godot --path . @args
 exit $LASTEXITCODE

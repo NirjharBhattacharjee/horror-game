@@ -3,7 +3,6 @@
 # tools/godot.sh downloads the pinned Godot once and checks its SHA-512.
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ! -d .godot ]]; then
-  tools/godot.sh --path . --headless --import --quit
-fi
+# Import every time, so assets that changed since the last pull are picked up.
+tools/godot.sh --path . --headless --import --quit
 exec tools/godot.sh --path . "$@"
