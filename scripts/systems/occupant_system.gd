@@ -6,10 +6,7 @@
 ## On every peer it keeps the Occupant's `room` (for the drone), flickers the
 ## target's torch during a windup, and places and plays the scares in
 ## res://scenes/scares/: each at its `scare_spot` markers, or at the target
-## player. A scare with no marker in the house is skipped. On the host, a `Night`
-## `world_event` a scare `wants` plays it when the director lets it (`fire`).
-## Nothing ticks once the night is finished.
-## Every scare is reset whenever the Occupant restarts.
+## player. A scare with no marker in the house is skipped.
 extends Node
 
 ## Every peer: the Occupant moved.
@@ -121,9 +118,6 @@ func _begin() -> void:
 	if "graph" in _main:
 		_graph = _main.graph
 	place_scares(_main.world)
-	var night := get_node_or_null("../Night")
-	if night and night.has_signal("world_event"):
-		night.world_event.connect(_on_world_event)
 	if multiplayer.is_server():
 		_restart()
 
@@ -149,12 +143,9 @@ func _restart() -> void:
 	)
 	director = ScareDirector.new(config, _graph, rng, table)
 	director.hush.connect(func(duration: float) -> void: _hush.rpc(duration))
-	director.scare.connect(
-		func(id: String, _r: String, target: int) -> void: _play.rpc(id, target, Vector3.ZERO)
-	)
+	director.scare.connect(func(id: String, _r: String, target: int) -> void: _play.rpc(id, target))
 	_set_room.rpc(start)
 	_windup.rpc(0)
-	_reset_scares.rpc()
 
 
 func _host_tick(delta: float) -> void:
@@ -164,9 +155,6 @@ func _host_tick(delta: float) -> void:
 		_night_rules = rules
 		if restart:
 			_restart()
-	# The night is over (end card up): no stalking, possession or scares.
-	if rules and rules.finished():
-		return
 	var night := get_node_or_null("../Night")
 	var salted: Array = night.salted() if night and night.has_method("salted") else []
 	var data: Array = []
@@ -192,30 +180,6 @@ func _on_possess(target: int) -> void:
 	var possession := get_node_or_null("../Possession")
 	if not (possession and possession.has_method("start") and possession.start(target)):
 		occupant.possession_ended()
-
-
-## Host: something happened in the house; play the scares that want it.
-func _on_world_event(event: String, at: Vector3) -> void:
-	if not multiplayer.is_server() or director == null:
-		return
-	var rules := _night()
-	if rules and rules.finished():
-		return
-	for id: String in scares:
-		if scares[id].wants(event, at) and director.fire(id, dread()):
-			_play.rpc(id, _nearest(at), at)
-
-
-## The id of the player nearest `at`, 0 for none.
-func _nearest(at: Vector3) -> int:
-	var best := 0
-	var best_distance := INF
-	for player in players():
-		var distance := player.global_position.distance_to(at)
-		if distance < best_distance:
-			best = player.peer_id()
-			best_distance = distance
-	return best
 
 
 func _on_salt_broken(doorway: String) -> void:
@@ -266,17 +230,10 @@ func _hush(duration: float) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _reset_scares() -> void:
-	for scare: Scare in scares.values():
-		scare.reset()
-
-
-@rpc("authority", "call_local", "reliable")
-func _play(id: String, target: int, at: Vector3) -> void:
+func _play(id: String, target: int) -> void:
 	var scare: Scare = scares.get(id)
 	if scare == null:
 		return
 	var player: Node3D = _main.players.get_node_or_null(str(target)) if _main else null
-	scare.spot = at
 	scare.play(player)
 	scare_played.emit(id)

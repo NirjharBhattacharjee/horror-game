@@ -197,8 +197,6 @@ func spawn_props(root: Node) -> void:
 	_props.add_child(_flash)
 	for marker: Node3D in _markers(root, &"cabinet_spot"):
 		var cabinet := _place(CABINET, "Cabinet%d" % _cabinets.size(), marker, true)
-		if marker.get_meta("kit", false):
-			cabinet.hide_box()
 		_cabinets[String(cabinet.name)] = cabinet
 	for marker: Node3D in _markers(root, &"doorway"):
 		if marker.get_meta("salt", false):

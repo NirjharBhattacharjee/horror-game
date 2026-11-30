@@ -23,7 +23,7 @@ const EDGES := [
 
 ## Where each scare's markers go.
 const SCARE_ROOMS := {
-	"walker": "backyard",
+	"walker": "corridor",
 	"hatch": "living",
 	"mattress": "backyard",
 	"hands": "storage",

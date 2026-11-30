@@ -29,24 +29,7 @@ func test_scares_are_placed_at_their_markers() -> void:
 	await _setup()
 	var ids: Array = system.scares.keys()
 	ids.sort()
-	check_eq(
-		ids,
-		[
-			"breath",
-			"curtains",
-			"face",
-			"hands",
-			"hatch",
-			"knocking",
-			"mattress",
-			"photo",
-			"possum",
-			"shadow",
-			"silence",
-			"walker"
-		],
-		"all placed"
-	)
+	check_eq(ids, ["breath", "hatch", "possum", "silence", "walker"], "all five placed")
 	var hatch_spot: Node3D = _marker("hatch")
 	check(
 		system.scares["hatch"].global_position.is_equal_approx(hatch_spot.global_position), "hatch"
@@ -71,7 +54,7 @@ func test_a_scare_without_a_marker_is_skipped() -> void:
 	system.place_scares(empty)
 	var ids: Array = system.scares.keys()
 	ids.sort()
-	check_eq(ids, ["breath", "face", "photo", "possum", "silence"], "only the ones with no marker")
+	check_eq(ids, ["breath", "possum", "silence"], "only the ones played at a player")
 	await _teardown()
 
 
@@ -80,7 +63,7 @@ func test_every_scare_plays_and_resets() -> void:
 	var hushed: Array = []
 	system.hush.connect(func(time: float) -> void: hushed.append(time))
 	for id: String in system.scares:
-		system._play(id, 1, Vector3.ZERO)
+		system._play(id, 1)
 		for i in 10:
 			if system.scares[id].has_method("_process"):
 				system.scares[id]._process(0.5)
@@ -145,22 +128,6 @@ func test_a_new_night_restarts_the_occupant() -> void:
 	main.get_node("Systems/Night").start_night(1)
 	system._process(0.1)
 	check(system.occupant != before, "a fresh Occupant")
-	await _teardown()
-
-
-func test_nothing_happens_once_the_night_is_finished() -> void:
-	await _setup()
-	system._process(0.1)
-	system.scare_played.connect(func(id: String) -> void: played.append(id))
-	main.get_node("Systems/Night").night.state = Night.State.WON
-	var occupant: Occupant = system.occupant
-	var state := occupant.state
-	for i in 60:
-		system._process(1.0)
-	system._on_world_event("photo", player.global_position)
-	check_eq(played, [], "no scares during the end card")
-	check_eq(occupant.state, state, "the Occupant is frozen")
-	check_eq(player.state, Player.State.FREE, "nobody possessed")
 	await _teardown()
 
 

@@ -4,6 +4,7 @@ extends TestCase
 
 const PORT := 17777
 const MAX_FRAMES := 3000
+const MAIN := preload("res://scripts/main.gd")
 
 var host: Node
 var client: Node
@@ -29,7 +30,7 @@ func test_solo_spawns_one_local_player_on_a_spawn_point() -> void:
 
 
 func test_lan_ipv4s_keeps_only_addresses_to_share() -> void:
-	var got := preload("res://scripts/main.gd").lan_ipv4s(
+	var got := MAIN.lan_ipv4s(
 		[
 			"127.0.0.1",
 			"::1",
@@ -129,6 +130,48 @@ func test_third_player_sees_everyone_and_leaving_despawns() -> void:
 	await _free()
 
 
+func test_a_different_version_is_refused() -> void:
+	host = _add_main("Host")
+	client = _add_main("Client")
+	host.version = "abc1234"
+	client.version = "def5678"
+	host.host(PORT + 3)
+	client.join("127.0.0.1", PORT + 3)
+	await _until(func() -> bool: return client.message.text.begins_with("Host runs"))
+	check_eq(
+		client.message.text,
+		"Host runs a different version (host abc1234, you def5678). Both run git pull.",
+		"client told why"
+	)
+	check(not client.playing, "client stays at the menu")
+	await _until(func() -> bool: return host.multiplayer.get_peers().is_empty())
+	check_eq(_count(host), 1, "no player spawned for the refused peer")
+	check(host.playing, "the host keeps playing")
+	await _free()
+
+
+func test_build_id_reads_git() -> void:
+	var root := "user://build_id_test"
+	DirAccess.make_dir_recursive_absolute(root + "/.git/refs/heads")
+	DirAccess.remove_absolute(root + "/.git/refs/heads/main")
+	_write(root + "/.git/HEAD", "0123456789abcdef0123456789abcdef01234567\n")
+	check_eq(MAIN.build_id(root), "0123456", "detached HEAD")
+	_write(root + "/.git/HEAD", "ref: refs/heads/main\n")
+	_write(
+		root + "/.git/packed-refs",
+		"# pack\nfedcba9876543210fedcba9876543210fedcba98 refs/heads/main\n"
+	)
+	check_eq(MAIN.build_id(root), "fedcba9", "packed ref")
+	_write(root + "/.git/refs/heads/main", "1111111222222233333334444444555555566666\n")
+	check_eq(MAIN.build_id(root), "1111111", "loose ref wins")
+	var fallback := str(ProjectSettings.get_setting("application/config/version", ""))
+	check_eq(
+		MAIN.build_id("user://no_such_dir"),
+		fallback if fallback else "unknown",
+		"no git: the project version"
+	)
+
+
 func test_failed_join_returns_to_menu() -> void:
 	client = _add_main("Client")
 	check_eq(client.join("  ", PORT), ERR_INVALID_PARAMETER, "empty IP refused")
@@ -157,6 +200,10 @@ func _add_main(name: String) -> Node:
 	view.add_child(main)
 	tree.root.add_child(view)
 	return main
+
+
+func _write(path: String, text: String) -> void:
+	FileAccess.open(path, FileAccess.WRITE).store_string(text)
 
 
 func _count(main: Node) -> int:

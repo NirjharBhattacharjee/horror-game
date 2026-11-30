@@ -6,8 +6,6 @@
 ## scare is preceded by `hush(scare_hush_time)`.
 ## A scare row: {id, rooms, min_dread, cooldown, weight, loud, false_alarm}, plus
 ## `alone` for one that needs its target alone in the room. Empty `rooms`: any room.
-## An `event` row is never picked: something in the house sets it off (`fire`),
-## and it plays when `chance` comes up (1 when missing).
 ## Players are {"id": int, "room": String, "free": bool}, as `Occupant` takes them.
 class_name ScareDirector
 extends RefCounted
@@ -76,75 +74,6 @@ const SCARES := [
 		"loud": false,
 		"false_alarm": false,
 	},
-	{
-		"id": "face",
-		"rooms": ["kitchen", "bathroom", "room2"],
-		# Event scares skip the hush on purpose: the player's own action sets them off.
-		"event": true,
-		"chance": 0.7,
-		"min_dread": 0.0,
-		"cooldown": 60.0,
-		"weight": 1.0,
-		"loud": true,
-		"false_alarm": false,
-	},
-	{
-		"id": "photo",
-		"rooms": INDOOR,
-		# Event scares skip the hush on purpose: the player's own action sets them off.
-		"event": true,
-		"chance": 0.35,
-		"min_dread": 0.15,
-		"cooldown": 120.0,
-		"weight": 1.0,
-		"loud": true,
-		"false_alarm": false,
-	},
-	{
-		"id": "mattress",
-		"rooms": ["backyard"],
-		"min_dread": 0.1,
-		"cooldown": 150.0,
-		"weight": 1.5,
-		"loud": false,
-		"false_alarm": false,
-	},
-	{
-		"id": "hands",
-		"rooms": ["storage"],
-		"min_dread": 0.25,
-		"cooldown": 150.0,
-		"weight": 2.0,
-		"loud": true,
-		"false_alarm": false,
-	},
-	{
-		"id": "shadow",
-		"rooms": ["room2"],
-		"min_dread": 0.1,
-		"cooldown": 120.0,
-		"weight": 2.0,
-		"loud": false,
-		"false_alarm": false,
-	},
-	{
-		"id": "curtains",
-		"rooms": ["room1"],
-		"min_dread": 0.0,
-		"cooldown": 120.0,
-		"weight": 2.0,
-		"loud": false,
-		"false_alarm": false,
-	},
-	{
-		"id": "knocking",
-		"rooms": ["storage"],
-		"min_dread": 0.0,
-		"cooldown": 90.0,
-		"weight": 1.5,
-		"loud": false,
-		"false_alarm": false,
-	},
 ]
 
 ## The id of the last scare played, or "".
@@ -205,32 +134,12 @@ func tick(delta: float, dread: float, players: Array) -> void:
 	scare.emit(row.id, pick[1], pick[2])
 
 
-## An `event` scare was set off. True when it plays: its cooldown is over, `min_dread`
-## is reached and its `chance` comes up. Playing starts its cooldown, restarts the
-## gap and makes it `last`, as a picked scare does.
-func fire(id: String, dread: float) -> bool:
-	for row: Dictionary in _table:
-		if row.id != id:
-			continue
-		if _cooling.get(id, 0.0) > EPSILON or dread < row.min_dread:
-			return false
-		if _rng.randf() >= row.get("chance", 1.0):
-			return false
-		_cooling[id] = row.cooldown
-		_since = 0.0
-		last = id
-		return true
-	return false
-
-
 ## [row, room, target] or [] when nothing can play.
 func _pick(dread: float, players: Array) -> Array:
 	var real: Array = []
 	var alarms: Array = []
 	for row: Dictionary in _table:
 		if row.id == last or _cooling.get(row.id, 0.0) > EPSILON or dread < row.min_dread:
-			continue
-		if row.get("event", false):
 			continue
 		var spots := _spots(row, players)
 		if not spots.is_empty():
