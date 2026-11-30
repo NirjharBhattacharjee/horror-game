@@ -108,6 +108,24 @@ func test_every_scare_plays_and_resets() -> void:
 	await _teardown()
 
 
+func test_a_scare_with_nowhere_to_play_gives_its_turn_back() -> void:
+	await _setup()
+	system._process(0.1)
+	system.scare_played.connect(func(id: String) -> void: played.append(id))
+	var row: Dictionary
+	for r: Dictionary in ScareDirector.SCARES:
+		if r.id == "glimpse":
+			row = r.duplicate()
+	row.min_dread = 0.0
+	system.director = ScareDirector.new(system.config, system._graph, system.rng, [row])
+	system.director.scare.connect(system._on_scare)
+	player.head.rotation.x = -PI / 2.0
+	system._process(system.director.gap(1.0) + 0.1)
+	check_eq(played, [], "looking at the floor: no doorway fits")
+	check_eq(system.director.last, "", "its turn is given back")
+	await _teardown()
+
+
 func test_possess_hands_over_to_possession() -> void:
 	await _setup()
 	system.occupant.state = Occupant.State.POSSESSING

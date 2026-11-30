@@ -152,6 +152,20 @@ func test_the_glimpse_row() -> void:
 	check(hushes.is_empty(), "quiet: no hush")
 
 
+func test_refund_puts_back_a_scare_that_could_not_play() -> void:
+	var row := _row("g")
+	row.cooldown = 1000.0
+	var d := _new([row])
+	d.tick(d.gap(0.0), 0.0, [_p(1, "a")])
+	check_eq(fired.size(), 1, "picked")
+	d.refund()
+	check_eq(d.last, "", "not last")
+	d.tick(0.0, 0.0, [_p(1, "a")])
+	check_eq(fired.size(), 2, "picked again at once: no gap, no cooldown")
+	d.tick(d.gap(0.0), 0.0, [_p(1, "a")])
+	check_eq(fired.size(), 2, "one that played cools down")
+
+
 func test_the_shipped_table_is_well_formed() -> void:
 	for row: Dictionary in ScareDirector.SCARES:
 		for key in ["id", "rooms", "min_dread", "cooldown", "weight", "loud", "false_alarm"]:

@@ -135,7 +135,7 @@ func test_glimpse_picks_a_doorway_in_sight_but_off_the_look() -> void:
 			if not at.is_finite():
 				continue
 			picked += 1
-			check(glimpse.fits(player.head, at), "%s: in the band, off the look" % room)
+			check(glimpse.fits(player, at), "%s: at the edge of the torch" % room)
 			check(glimpse._clear(player, at), "%s: in sight" % room)
 			var door := false
 			for d: Dictionary in graph.doorways.values():
@@ -143,17 +143,21 @@ func test_glimpse_picks_a_doorway_in_sight_but_off_the_look() -> void:
 					door = d.rooms[0] in near or d.rooms[1] in near
 			check(door, "%s: a doorway of a room next door" % room)
 	check(picked > 0, "it found somewhere")
-	var head: Node3D = player.head
 	player.global_position = Vector3(0, 0.05, 0)
 	player.rotation = Vector3.ZERO
-	var eye := head.global_position
-	var side := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(30.0))
-	check(glimpse.fits(head, eye + side * 6.0), "30 degrees off at 6 m")
-	check(not glimpse.fits(head, eye + Vector3.FORWARD * 6.0), "not straight ahead")
-	check(not glimpse.fits(head, eye + side * 3.0), "not too near")
-	check(not glimpse.fits(head, eye + side * 10.0), "not too far")
-	var behind := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(90.0))
-	check(not glimpse.fits(head, eye + behind * 6.0), "not out of sight")
+	var eye: Vector3 = player.head.global_position
+	var edge: float = player.flashlight.spot_angle
+	var off := func(degrees: float, metres: float) -> Vector3:
+		var side := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(degrees))
+		return eye + side * metres - Vector3.UP * glimpse.chest
+	check(glimpse.fits(player, off.call(edge, 6.0)), "on the beam's edge at 6 m")
+	check(glimpse.fits(player, off.call(edge - 5.0, 6.0)), "just inside the beam")
+	check(glimpse.fits(player, off.call(edge + 5.0, 6.0)), "just outside the beam")
+	check(not glimpse.fits(player, off.call(edge - 7.0, 6.0)), "not well inside the beam")
+	check(not glimpse.fits(player, off.call(edge + 7.0, 6.0)), "not out in the dark")
+	check(not glimpse.fits(player, off.call(0.0, 6.0)), "not straight ahead")
+	check(not glimpse.fits(player, off.call(edge, 3.0)), "not too near")
+	check(not glimpse.fits(player, off.call(edge, 10.0)), "not too far")
 	await _teardown()
 
 

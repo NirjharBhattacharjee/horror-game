@@ -6,9 +6,9 @@ extends Scare
 ## How far from the target the doorway may be, across the floor.
 @export var min_distance := 4.0
 @export var max_distance := 9.0
-## How far off the target's look: nearer is facing it, further is out of sight.
-@export var min_degrees := 20.0
-@export var max_degrees := 45.0
+## How far either side of the edge of the target's torch beam it stands, so it
+## is lit but at the edge: nearer the look is facing it, further is in the dark.
+@export var edge_degrees := 6.0
 ## Within this angle of the target's look it has been seen, and goes.
 @export var seen_degrees := 12.0
 @export var min_time := 0.4
@@ -38,24 +38,24 @@ func aim(target: Node3D) -> Vector3:
 	for door: Dictionary in graph.doorways.values():
 		var at: Vector3 = door.position
 		var next: bool = door.rooms[0] in near or door.rooms[1] in near
-		if next and fits(player.head, at) and _clear(player, at):
+		if next and fits(player, at) and _clear(player, at):
 			spots.append(at)
 	if spots.is_empty():
 		return Vector3.INF
 	return spots[system.rng.randi_range(0, spots.size() - 1)]
 
 
-## Whether a figure standing at `at` is in the distance band from `head` and off
-## its look by between `min_degrees` and `max_degrees`.
-func fits(head: Node3D, at: Vector3) -> bool:
-	var from := head.global_position
+## Whether a figure standing at `at` is in the distance band from `player`'s head
+## and within `edge_degrees` of the edge of their torch beam.
+func fits(player: Player, at: Vector3) -> bool:
+	var from := player.head.global_position
 	var distance := Vector2(at.x - from.x, at.z - from.z).length()
-	var off := _off_look(head, at)
+	var edge := deg_to_rad(player.flashlight.spot_angle)
+	var off := _off_look(player.head, at)
 	return (
 		distance >= min_distance
 		and distance <= max_distance
-		and off >= deg_to_rad(min_degrees)
-		and off <= deg_to_rad(max_degrees)
+		and absf(off - edge) <= deg_to_rad(edge_degrees)
 	)
 
 

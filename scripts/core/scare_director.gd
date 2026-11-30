@@ -169,6 +169,8 @@ var _cooling := {}
 ## A loud scare waiting out its hush: [id, room, target], or [].
 var _pending: Array = []
 var _hush_left := 0.0
+## What `refund` puts back, from before the last pick: [last, _since, cooling].
+var _before: Array = []
 
 
 func _init(
@@ -203,6 +205,7 @@ func tick(delta: float, dread: float, players: Array) -> void:
 	if pick.is_empty():
 		return
 	var row: Dictionary = pick[0]
+	_before = [last, _since, _cooling.get(row.id, 0.0)]
 	last = row.id
 	_cooling[row.id] = row.cooldown
 	if row.loud:
@@ -212,6 +215,17 @@ func tick(delta: float, dread: float, players: Array) -> void:
 		return
 	_since = 0.0
 	scare.emit(row.id, pick[1], pick[2])
+
+
+## The scare just sent by `scare` could not play: put back its cooldown, `last`
+## and the gap, so the next tick picks again.
+func refund() -> void:
+	if _before.is_empty():
+		return
+	_cooling[last] = _before[2]
+	last = _before[0]
+	_since = _before[1]
+	_before = []
 
 
 ## An `event` scare was set off. True when it plays: its cooldown is over, `min_dread`

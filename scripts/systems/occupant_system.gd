@@ -192,6 +192,8 @@ func _on_scare(id: String, _room: String, target: int) -> void:
 	var at: Vector3 = scares[id].aim(player)
 	if at.is_finite():
 		_play.rpc(id, target, at)
+	else:
+		director.refund()
 
 
 func _on_possess(target: int) -> void:
