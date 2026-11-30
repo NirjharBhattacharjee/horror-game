@@ -83,7 +83,8 @@ func _ready() -> void:
 	port.value = config.default_port
 	name_edit.max_length = MAX_NAME
 	var settings := ConfigFile.new()
-	settings.load(SETTINGS)
+	if not _headless():
+		settings.load(SETTINGS)
 	name_edit.text = settings.get_value("player", "name", "")
 	start_button.pressed.connect(
 		func() -> void:
@@ -334,12 +335,19 @@ func _unreachable() -> String:
 	return "Couldn't reach %s. Check the IP, that they are hosting, and the port." % _joining
 
 
+## Headless runs (tests, CI) neither read nor write the saved name, so a
+## player's file can't leak into a test and parallel runs can't race on it.
+static func _headless() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
 func _start() -> void:
 	_join_left = 0.0
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS)
-	settings.set_value("player", "name", name_edit.text)
-	settings.save(SETTINGS)
+	if not _headless():
+		var settings := ConfigFile.new()
+		settings.load(SETTINGS)
+		settings.set_value("player", "name", name_edit.text)
+		settings.save(SETTINGS)
 	playing = true
 	menu.visible = false
 	info.visible = true
