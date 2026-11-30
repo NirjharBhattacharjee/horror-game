@@ -47,7 +47,9 @@ func test_every_door_is_walkable_and_windows_are_closed() -> void:
 	for o: Array in HouseScript.OPENINGS:
 		var at: Vector2 = o[0]
 		var y: float = 1.0 if o[2] == 0.0 else (o[2] + o[3]) / 2.0
-		var across := Vector3(0.0, 0.0, 0.5) if _on_horizontal_wall(at) else Vector3(0.5, 0.0, 0.0)
+		var across := (
+			Vector3(0.0, 0.0, 0.5) if HouseScript.on_horizontal_wall(at) else Vector3(0.5, 0.0, 0.0)
+		)
 		var centre := Vector3(at.x, y, at.y)
 		var hit := space.intersect_ray(
 			PhysicsRayQueryParameters3D.create(centre - across, centre + across)
@@ -64,11 +66,27 @@ func test_every_door_is_walkable_and_windows_are_closed() -> void:
 	house.free()
 
 
-## True when a room's north or south edge runs through the point.
-func _on_horizontal_wall(at: Vector2) -> bool:
-	for row: Array in HouseScript.ROOMS:
-		var r: Rect2 = row[1]
-		var on_edge := is_equal_approx(r.position.y, at.y) or is_equal_approx(r.end.y, at.y)
-		if on_edge and at.x > r.position.x and at.x < r.end.x:
-			return true
-	return false
+func test_art_pass_is_dark_and_dressed() -> void:
+	var house: Node3D = HOUSE.instantiate()
+	tree.root.add_child(house)
+	await tree.process_frame
+	var fireplace := house.get_node("Living/Fireplace")
+	check(not (fireplace.get_child(0) as MeshInstance3D).visible, "grey fireplace hidden")
+	check(fireplace.get_node_or_null("Fireplace") is MeshInstance3D, "kit fireplace in its place")
+	check(house.get_node("Living/Fireplace/Hatch").get_node_or_null("Hatch") != null, "kit hatch")
+	check_eq(_meshes(house, "KitchenRun"), 1, "kitchen run")
+	check_eq(_meshes(house, "CeilingRose*"), 4, "four roses")
+	check_eq(_meshes(house, "DoorFrame*"), 11, "door frames, none in the shed or storeroom")
+	check_eq(_meshes(house, "Window*"), 3, "window frames")
+	var lights := house.find_children("*", "Light3D", true, false)
+	check_eq(lights.size(), 1, "only the moon lights the house")
+	var moon := lights[0] as DirectionalLight3D
+	check(moon != null and moon.shadow_enabled, "moonlight casts shadows")
+	var floor_mesh := house.get_node("Room2").get_child(0).get_child(0) as MeshInstance3D
+	var floor_mat := floor_mesh.material_override as StandardMaterial3D
+	check(floor_mat.albedo_texture != null, "the stained carpet is textured")
+	house.free()
+
+
+func _meshes(house: Node, pattern: String) -> int:
+	return house.find_children(pattern, "MeshInstance3D", true, false).size()

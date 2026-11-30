@@ -2,7 +2,12 @@
 ## x runs east, z runs from the street (z < 0) to the back fence. Units are metres.
 ## Each room gets a floor, four walls and a ceiling (outdoor areas get none of those),
 ## and walls are cut wherever an opening (door or window) lies on them.
+## The boxes are the collision and the floor plan. The art pass dresses them:
+## pieces from the Blender kit, procedural floor and tile textures, and
+## moonlight. There is no light inside: the bulbs are out.
 extends Node3D
+
+const KIT := preload("res://assets/models/kit.glb")
 
 const WALL_H := 2.7
 const WALL_T := 0.1
@@ -11,8 +16,10 @@ const DOOR_H := 2.1
 const SILL := 0.9
 
 const CARPET := Color(0.16, 0.16, 0.17)
+const STAINED := Color(0.15, 0.15, 0.16)
 const BOARDS := Color(0.42, 0.2, 0.12)
 const TILE_BLACK := Color(0.05, 0.05, 0.06)
+const TILE_WHITE := Color(0.9, 0.9, 0.9)
 const CREAM := Color(0.86, 0.82, 0.68)
 const WHITE := Color(0.88, 0.88, 0.86)
 const CONCRETE := Color(0.5, 0.5, 0.48)
@@ -26,12 +33,12 @@ const ROOMS := [
 	["Entrance", Rect2(4.0, 0.0, 4.4, 1.9), BOARDS],
 	["Room1", Rect2(0.0, 0.0, 4.0, 3.7), CARPET],
 	["Living", Rect2(4.0, 1.9, 4.4, 3.0), CARPET],
-	["Room2", Rect2(0.0, 3.7, 4.0, 6.1), CARPET],
+	["Room2", Rect2(0.0, 3.7, 4.0, 6.1), STAINED],
 	["Dining", Rect2(4.0, 4.9, 3.0, 4.9), BOARDS],
 	["Nook", Rect2(7.0, 4.9, 1.4, 1.6), BOARDS],
 	["Bathroom", Rect2(7.0, 6.5, 2.7, 3.3), TILE_BLACK],
 	["Corridor", Rect2(0.0, 9.8, 6.6, 1.7), BOARDS],
-	["Kitchen", Rect2(0.0, 11.5, 3.5, 1.8), CREAM],
+	["Kitchen", Rect2(0.0, 11.5, 3.5, 1.8), TILE_WHITE],
 	["Room3", Rect2(6.6, 9.8, 1.4, 2.4), CARPET],
 	["Storage", Rect2(8.0, 9.8, 1.7, 3.1), CONCRETE, STUDS],
 	["Shed", Rect2(1.0, 19.5, 3.0, 2.0), CONCRETE, WOOD],
@@ -151,7 +158,25 @@ const MARKERS := [
 	["Storage", "scare_spot", Vector3(9.3, 0.8, 12.4), {"scare": "knocking"}],
 ]
 
+## The look. Rooms with a plaster ceiling rose; rooms with cornices and
+## skirting (the other white-walled rooms keep plain walls).
+const ROSES := ["Room1", "Living", "Room2", "Dining"]
+const CORNICES := ["Entrance", "Room1", "Living", "Room2", "Dining", "Corridor", "Room3"]
+## Kit material name -> the house colour whose procedural material replaces it.
+const SKINS := {"brick": BRICK_PAINT, "hearth": TILE_BLACK, "tile_white": TILE_WHITE}
+## Metres one procedural texture covers.
+const TEX_METRES := 1.2
+
+const MOON_DIR := Vector3(0.45, -0.55, 0.7)
+const MOON_COLOR := Color(0.55, 0.63, 0.85)
+const MOON_ENERGY := 0.3
+const NIGHT_SKY := Color(0.01, 0.012, 0.025)
+## Just enough to make out a wall without a torch.
+const AMBIENT := Color(0.3, 0.33, 0.42)
+const AMBIENT_ENERGY := 0.1
+
 var _materials := {}
+var _kit: Node
 
 
 func _ready() -> void:
@@ -175,19 +200,16 @@ func _ready() -> void:
 			var c := _corners(r)
 			for i in 4:
 				_add_line(lines, c[i], c[(i + 1) % 4])
-		var light := OmniLight3D.new()
-		light.position = _at(r.get_center(), WALL_H - 0.3)
-		light.light_color = Color(1.0, 0.85, 0.65)
-		light.light_energy = 0.35
-		light.omni_range = maxf(r.size.x, r.size.y) + 1.0
-		room.add_child(light)
 	_build_lines(lines)
 	for f: Array in FENCE:
 		var a: Vector2 = f[0]
 		var b: Vector2 = f[1]
 		var size := Vector3(absf(b.x - a.x) + 0.08, 1.6, absf(b.y - a.y) + 0.08)
 		_box(get_node("Backyard"), _at((a + b) / 2.0, 0.8), size, WOOD)
+	_kit = KIT.instantiate()
 	_props()
+	_dress()
+	_kit.free()
 	_markers()
 
 
@@ -260,6 +282,8 @@ func _props() -> void:
 	fireplace.name = "Fireplace"
 	var hatch := _box(fireplace, Vector3(-0.26, -0.2, 0.0), Vector3(0.04, 0.4, 0.4), TILE_BLACK)
 	hatch.name = "Hatch"
+	_replace(fireplace, "Fireplace")
+	_replace(hatch, "Hatch")
 	for i in 4:
 		var spawn := Marker3D.new()
 		spawn.name = "Spawn%d" % (i + 1)
@@ -267,8 +291,9 @@ func _props() -> void:
 		spawn.add_to_group("spawn")
 		living.add_child(spawn)
 	var kitchen := get_node("Kitchen")
-	_box(kitchen, Vector3(1.75, 0.45, 13.0), Vector3(3.3, 0.9, 0.5), CREAM)
-	_box(kitchen, Vector3(1.75, 0.92, 13.0), Vector3(3.3, 0.04, 0.55), TILE_BLACK)
+	var bench := _box(kitchen, Vector3(1.75, 0.45, 13.0), Vector3(3.3, 0.9, 0.5), CREAM)
+	_replace(bench, "KitchenRun")
+	_replace(_box(kitchen, Vector3(1.75, 0.92, 13.0), Vector3(3.3, 0.04, 0.55), TILE_BLACK), "")
 	var yard := get_node("Backyard")
 	var pole := StaticBody3D.new()
 	pole.name = "Clothesline"
@@ -335,15 +360,8 @@ func _area(area_name: String) -> Node3D:
 func _wall(parent: Node3D, a: Vector2, b: Vector2, color: Color) -> void:
 	var length := a.distance_to(b)
 	var dir := (b - a) / length
-	var cuts := []
-	for o: Array in OPENINGS:
-		var rel: Vector2 = o[0] - a
-		var along := rel.dot(dir)
-		if absf(rel.cross(dir)) < WALL_T + 0.01 and along > 0.0 and along < length:
-			cuts.append([along - o[1] / 2.0, along + o[1] / 2.0, o[2], o[3]])
-	cuts.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
 	var start := 0.0
-	for cut: Array in cuts:
+	for cut: Array in _cuts(a, b):
 		_segment(parent, a, dir, length, [start, cut[0], 0.0, WALL_H], color)
 		_segment(parent, a, dir, length, [cut[0], cut[1], 0.0, cut[2]], color)
 		_segment(parent, a, dir, length, [cut[0], cut[1], cut[3], WALL_H], color)
@@ -351,6 +369,20 @@ func _wall(parent: Node3D, a: Vector2, b: Vector2, color: Color) -> void:
 			_segment(parent, a, dir, length, [cut[0], cut[1], cut[2], cut[3]], Color.TRANSPARENT)
 		start = cut[1]
 	_segment(parent, a, dir, length, [start, length, 0.0, WALL_H], color)
+
+
+## The openings on the wall from a to b, in order: [from, to, bottom, top] along it.
+func _cuts(a: Vector2, b: Vector2) -> Array:
+	var length := a.distance_to(b)
+	var dir := (b - a) / length
+	var cuts := []
+	for o: Array in OPENINGS:
+		var rel: Vector2 = o[0] - a
+		var along := rel.dot(dir)
+		if absf(rel.cross(dir)) < WALL_T + 0.01 and along > 0.0 and along < length:
+			cuts.append([along - o[1] / 2.0, along + o[1] / 2.0, o[2], o[3]])
+	cuts.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+	return cuts
 
 
 ## One solid piece of wall: span = [from, to, bottom, top] along the wall.
@@ -405,9 +437,163 @@ func _at(p: Vector2, y: float) -> Vector3:
 	return Vector3(p.x, y, p.y)
 
 
+## A flat colour, or for the house's surface colours a procedural texture
+## laid on in world space, so it tiles the same on every box.
 func _mat(color: Color) -> StandardMaterial3D:
 	if not _materials.has(color):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
+		var tex := _texture(color)
+		if tex:
+			m.albedo_color = Color.WHITE
+			m.albedo_texture = tex
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3.ONE / TEX_METRES
+		if color in [TILE_BLACK, TILE_WHITE]:
+			m.roughness = 0.35
 		_materials[color] = m
 	return _materials[color]
+
+
+func _texture(color: Color) -> Texture2D:
+	if color == CARPET:
+		return _noise(0.05, [0.0, 1.0], [color.darkened(0.3), color.lightened(0.08)])
+	if color == STAINED:  # darker stains where the earlier crews lay
+		var stain := Color(0.06, 0.045, 0.035)
+		var pile := [color.darkened(0.25), color.lightened(0.05)]
+		return _noise(0.012, [0.0, 0.3, 0.4, 1.0], [stain, stain] + pile)
+	if color == BOARDS:
+		return _grid(Vector2i(1, 10), color, color.darkened(0.6), 0.2)
+	if color == BRICK_PAINT:
+		return _grid(Vector2i(5, 16), color, color.darkened(0.2), 0.04)
+	if color in [TILE_BLACK, TILE_WHITE]:
+		return _grid(Vector2i(4, 4), color, Color(0.3, 0.3, 0.3), 0.03)
+	return null
+
+
+func _noise(frequency: float, offsets: Array, colors: Array) -> NoiseTexture2D:
+	var tex := NoiseTexture2D.new()
+	tex.seamless = true
+	var noise := FastNoiseLite.new()
+	noise.frequency = frequency
+	tex.noise = noise
+	tex.color_ramp = Gradient.new()
+	tex.color_ramp.offsets = PackedFloat32Array(offsets)
+	tex.color_ramp.colors = PackedColorArray(colors)
+	return tex
+
+
+## Tiles, bricks or boards: cells of `base` in `grout`, each row shifted half a
+## cell from the last, each cell's shade varied by up to `jitter`.
+func _grid(cells: Vector2i, base: Color, grout: Color, jitter: float) -> ImageTexture:
+	var size := 256
+	var img := Image.create_empty(size, size, false, Image.FORMAT_RGB8)
+	img.fill(grout)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(base)
+	var w := size / cells.x
+	var h := size / cells.y
+	for row in cells.y:
+		var shift := (w / 2) * (row % 2)
+		for col in range(-1, cells.x):
+			var shade := base.darkened(rng.randf_range(0.0, jitter))
+			img.fill_rect(Rect2i(col * w + shift + 1, row * h + 1, w - 2, h - 2), shade)
+	return ImageTexture.create_from_image(img)
+
+
+## The art pass: moonlight and the night sky, then the kit's pieces along the
+## walls and ceilings. None of it collides.
+func _dress() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = NIGHT_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = AMBIENT
+	env.ambient_light_energy = AMBIENT_ENERGY
+	var sky := WorldEnvironment.new()
+	sky.name = "Sky"
+	sky.environment = env
+	add_child(sky)
+	var moon := DirectionalLight3D.new()
+	moon.name = "Moon"
+	moon.basis = Basis.looking_at(MOON_DIR)
+	moon.light_color = MOON_COLOR
+	moon.light_energy = MOON_ENERGY
+	moon.shadow_enabled = true  # the roof keeps it out, the windows let it in
+	moon.directional_shadow_max_distance = 30.0  # the whole lot, at a sharper resolution
+	add_child(moon)
+	for row: Array in ROOMS:
+		var r: Rect2 = row[1]
+		var room := get_node(String(row[0]))
+		if row[0] in ROSES:
+			_place("CeilingRose", room, Transform3D(Basis.IDENTITY, _at(r.get_center(), WALL_H)))
+		if row[0] not in CORNICES:
+			continue
+		var c := _corners(r)
+		for i in 4:
+			var a: Vector2 = c[i]
+			var b: Vector2 = c[(i + 1) % 4]
+			_run("Cornice", room, a, b, WALL_H)
+			var dir := (b - a).normalized()
+			var start := 0.0
+			for cut: Array in _cuts(a, b) + [[a.distance_to(b), 0.0, 0.0]]:
+				if cut[2] == 0.0:  # skirting stops at doors, not under windows
+					_run("Skirting", room, a + dir * start, a + dir * cut[0], 0.0)
+					start = cut[1]
+	for o: Array in OPENINGS:
+		if _in_own_walls(o[0]):
+			continue
+		var piece := "DoorFrame" if o[2] == 0.0 else "Window%d" % roundi(o[1] * 10.0)
+		var turn := Basis.IDENTITY if on_horizontal_wall(o[0]) else Basis(Vector3.UP, PI / 2.0)
+		_place(piece, get_node("Walls"), Transform3D(turn, _at(o[0], o[2])))
+	var shed := Transform3D(Basis.IDENTITY, Vector3(2.5, WALL_H + 0.1, 20.5))
+	_place("ShedRoof", get_node("Shed"), shed)
+
+
+## A length of kit moulding from a to b on a room's edge, facing into the room
+## (rooms list their corners clockwise from above, so the inside is on the left).
+func _run(piece: String, parent: Node, a: Vector2, b: Vector2, y: float) -> void:
+	if a.distance_to(b) < 0.05:
+		return
+	var dir := (b - a).normalized()
+	var inward := Vector3(-dir.y, 0.0, dir.x)
+	var along := Basis(Vector3(dir.x, 0.0, dir.y) * a.distance_to(b), Vector3.UP, inward)
+	_place(piece, parent, Transform3D(along, _at(a, y) + inward * WALL_T / 2.0))
+
+
+## A copy of a kit piece, with its brick and tile swapped for the house's.
+func _place(piece: String, parent: Node, at: Transform3D) -> MeshInstance3D:
+	var mesh: MeshInstance3D = _kit.get_node(piece).duplicate()
+	mesh.transform = at
+	for i in mesh.mesh.get_surface_count():
+		var skin: Variant = SKINS.get(mesh.mesh.surface_get_material(i).resource_name)
+		if skin != null:
+			mesh.set_surface_override_material(i, _mat(skin))
+	parent.add_child(mesh, true)
+	return mesh
+
+
+## Hides a grey box's own mesh (its collision stays) and puts a kit piece in it.
+func _replace(body: StaticBody3D, piece: String) -> void:
+	(body.get_child(0) as MeshInstance3D).visible = false
+	if piece:
+		_place(piece, body, Transform3D.IDENTITY)
+
+
+## True for an opening in a shed or storeroom wall, which has no frame.
+func _in_own_walls(at: Vector2) -> bool:
+	for row: Array in ROOMS:
+		if row.size() > 3 and (row[1] as Rect2).grow(0.01).has_point(at):
+			return true
+	return false
+
+
+## True when a room's north or south edge runs through the point.
+static func on_horizontal_wall(at: Vector2) -> bool:
+	for row: Array in ROOMS:
+		var r: Rect2 = row[1]
+		var on_edge := is_equal_approx(r.position.y, at.y) or is_equal_approx(r.end.y, at.y)
+		if on_edge and at.x > r.position.x and at.x < r.end.x:
+			return true
+	return false
