@@ -20,8 +20,6 @@ const CLUE := preload("res://scenes/world/clue.tscn")
 const CANDLE := preload("res://scenes/world/candle.tscn")
 const RING := preload("res://scenes/world/salt_ring.tscn")
 const HATCH := preload("res://scenes/world/hatch.tscn")
-## World events this system plays a sound for, and the cue.
-const CUES := {"ring": &"salt_pour", "match": &"match", "hatch": &"hatch"}
 const LABELS := {
 	"seal": "Seal the cabinets",
 	"salt": "Salt the doorways",
@@ -616,6 +614,4 @@ func _event(event_name: String, at: Vector3) -> void:
 		_flash.global_position = at
 		_flash_left = flash_time
 		_flash.visible = true
-	if event_name in CUES and is_instance_valid(_props):
-		Sfx.play_3d(_props, CUES[event_name], at)
 	world_event.emit(event_name, at)

@@ -140,7 +140,7 @@ const MARKERS := [
 	["Entrance", "supply_spot", Vector3(7.6, 0.2, 0.8), {}],
 	["Room3", "clue_spot", Vector3(7.5, 0.0, 11.8), {"clue": 0}],
 	["Shed", "clue_spot", Vector3(3.4, 0.0, 21.0), {"clue": 1}],
-	["Storage", "clue_spot", Vector3(9.54, 1.3, 12.3), {"clue": 2, "wall": true}],
+	["Storage", "clue_spot", Vector3(9.6, 1.3, 12.3), {"clue": 2, "wall": true}],
 	["Living", "candle_spot", Vector3(7.7, 0.0, 2.8), {}],
 	["Living", "candle_spot", Vector3(7.5, 0.0, 3.1), {}],
 	["Living", "candle_spot", Vector3(7.45, 0.0, 3.4), {}],

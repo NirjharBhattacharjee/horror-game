@@ -6,6 +6,10 @@ extends Interactable
 const WAX_COLOR := Color(0.95, 0.92, 0.8)
 const BARE_COLOR := Color(0.3, 0.3, 0.3, 0.25)
 
+## The box a player aims at, bigger than the candle so it is easy to hit, and
+## narrow enough not to cover the salt ring among the candles.
+const HIT_SIZE := Vector3(0.2, 0.3, 0.2)
+
 ## Flame light, presentation only.
 @export var light_energy := 1.2
 @export var light_range := 4.0
@@ -21,6 +25,9 @@ var _light := OmniLight3D.new()
 
 func _ready() -> void:
 	super()
+	for shape: CollisionShape3D in find_children("*", "CollisionShape3D", false, false):
+		(shape.shape as BoxShape3D).size = HIT_SIZE
+		shape.position.y = HIT_SIZE.y / 2
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for child in find_children("*", "MeshInstance3D", false, false):
 		(child as MeshInstance3D).material_override = _material

@@ -1,4 +1,4 @@
-## The iron hatch in the fireplace, on night 3. Hold E for `seal_time` to open
+## The iron hatch in the fireplace, on night 3. Hold E for `hatch_open_time` to open
 ## it once the candles are lit. The Night system set `night` and `door` (the
 ## house's hatch, hidden while open).
 extends Interactable
@@ -9,14 +9,20 @@ var door: Node3D
 var open := false
 
 
+## The Occupant's hatch scare draws the door when it is there (it hides the
+## house's own); without it, the house's door is hidden while open.
 func set_open(on: bool) -> void:
 	open = on
-	if door:
+	var occupant: Node = night.get_node_or_null(^"../Occupant") if night else null
+	var scare: Node = occupant.scares.get("hatch") if occupant else null
+	if scare:
+		scare.hold_open(on)
+	elif door:
 		door.visible = not on
 
 
 func hold_time() -> float:
-	return night.config.seal_time
+	return night.config.hatch_open_time
 
 
 func can_use(_player: Node) -> bool:

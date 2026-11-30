@@ -299,11 +299,17 @@ func test_plays_night_three_to_the_ending() -> void:
 	check(candle._light.visible, "a lit candle is a light")
 	check_eq(player.candles, 0, "every candle used")
 	var hatch: Interactable = system._hatch
-	check(hatch.door != null and hatch.door.visible, "the house's hatch is shut")
+	var scare: Node3D = main.find_child("Occupant", true, false).scares["hatch"]
+	check(is_zero_approx(scare.hinge.rotation.y), "the hatch is shut")
 	player.global_position = hatch.global_position + Vector3(-1.0, -0.3, 0.0)
 	hatch.interact(player)
-	hatch.interact_hold(player, config.seal_time)
-	check(system.night.done("hatch") and not hatch.door.visible, "the hatch is open")
+	hatch.interact_hold(player, config.hatch_open_time)
+	check(system.night.done("hatch"), "the hatch is open")
+	var open_y := deg_to_rad(scare.open_degrees)
+	check(is_equal_approx(scare.hinge.rotation.y, open_y), "the scare draws it open")
+	scare._process(0.1)
+	scare.reset()
+	check(is_equal_approx(scare.hinge.rotation.y, open_y), "and it stays open")
 	check(events.has("ring") and events.has("match") and events.has("hatch"), "events fired")
 
 	var living := player.global_position
