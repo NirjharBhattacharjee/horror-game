@@ -1,0 +1,152 @@
+## The Possession system in a solo game on the offline peer: player 1 is local
+## (its body moves), player 2 is a second crew member placed by hand.
+extends TestCase
+
+var main: Node
+var system: Node
+var victim: Player
+var rescuer: Player
+
+
+func test_start_lifts_the_victim_and_only_one_runs() -> void:
+	await _setup(true)
+	var floor_y := victim.global_position.y
+	check(system.start(1), "started")
+	check_eq(victim.state, Player.State.POSSESSED, "possessed")
+	check(victim.controlled, "the victim lost control")
+	_settle()
+	check(victim.global_position.y > floor_y + 0.5, "risen towards the ceiling")
+	check(not system.start(2), "only one at a time")
+	await tree.process_frame
+	await tree.process_frame
+	check(system.hud.visible, "the rescue bar shows")
+	await _teardown()
+
+
+func test_drag_free() -> void:
+	await _setup(true)
+	system.start(1)
+	_settle()
+	var occupant := _stub(
+		"Occupant", "var ended := []\nfunc possession_ended(how):\n\tended.append(how)"
+	)
+	check_eq(rescuer.handle_request(2, _handle()), "", "the rescuer grabs on")
+	check(system.draggers.has(2), "counted as a dragger")
+	system._process(system.config.drag_down_time)
+	check_eq(victim.state, Player.State.FREE, "dragged free")
+	check(not victim.controlled, "control back")
+	check(system.possession == null, "possession over")
+	check_eq(occupant.ended, [&"dragged"], "the Occupant was told")
+	await _teardown()
+
+
+func test_salt_free_costs_a_charge() -> void:
+	await _setup(true)
+	rescuer.salt_charges = 2
+	system.start(1)
+	check_eq(rescuer.handle_request(2, _handle()), "", "salt thrown")
+	check_eq(rescuer.salt_charges, 1, "one charge spent")
+	check_eq(victim.state, Player.State.FREE, "salted free")
+	await _teardown()
+
+
+func test_timeout_downs_and_a_hold_revives() -> void:
+	await _setup(true)
+	var floor_y := victim.global_position.y
+	system.start(1)
+	_settle()
+	system._process(system.config.possession_time_limit)
+	check_eq(victim.state, Player.State.DOWN, "down at the time limit")
+	check(victim.controlled, "a downed player cannot walk")
+	_settle()
+	check(victim.global_position.y < floor_y + 0.3, "lying on the floor")
+	check_eq(_handle().hold_time(), system.config.revive_time, "revive is a revive_time hold")
+	check_eq(rescuer.handle_request(2, _handle()), "", "revived")
+	check_eq(victim.state, Player.State.FREE, "standing again")
+	check(not victim.controlled, "control back")
+	await _teardown()
+
+
+func test_solo_struggle_wakes_at_a_spawn_point() -> void:
+	await _setup(false)
+	system.start(1)
+	_settle()
+	for i in 100:
+		system.struggle(1)
+	check_eq(victim.state, Player.State.FREE, "struggled free alone")
+	var at := victim.global_position
+	var points: Array = main._spawn_points()
+	check(points.any(func(p: Node3D) -> bool: return p.global_position == at), "at a spawn")
+	await _teardown()
+
+
+func test_struggle_is_capped_with_a_teammate() -> void:
+	await _setup(true)
+	system.start(1)
+	for i in 100:
+		system.struggle(1)
+	check_eq(victim.state, Player.State.POSSESSED, "still possessed")
+	check_eq(system.possession.progress, system.config.struggle_cap, "at the cap")
+	await _teardown()
+
+
+func test_the_name_needs_night_and_the_cooldown() -> void:
+	await _setup(true)
+	system.start(1)
+	check_eq(system.say_name(rescuer), "name unknown", "no Night, no name")
+	_stub("Night", "func name_known():\n\treturn true")
+	rescuer.global_position = victim.global_position + Vector3(20, 0, 0)
+	check_eq(system.say_name(rescuer), "too far", "out of name_range")
+	rescuer.global_position = victim.global_position + Vector3(1, 0, 0)
+	check_eq(system.say_name(rescuer), "", "named")
+	check_eq(victim.state, Player.State.FREE, "named free")
+	system.start(1)
+	check_eq(system.say_name(rescuer), "cooldown", "the crew must wait")
+	system._process(system.config.name_cooldown)
+	rescuer.global_position = victim.global_position + Vector3(1, 0, 0)
+	check_eq(system.say_name(rescuer), "", "allowed again")
+	await _teardown()
+
+
+## A solo game in the house; with `crew`, player 2 stands next to player 1.
+func _setup(crew: bool) -> void:
+	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	tree.root.add_child(main)
+	main.solo()
+	await tree.process_frame
+	system = main.get_node("Systems/Possession")
+	victim = main.players.get_node("1")
+	if crew:
+		main._add_player(2)
+		rescuer = main.players.get_node("2")
+		rescuer.global_position = victim.global_position + Vector3(0.8, 0, 0)
+	await tree.process_frame
+	await tree.physics_frame
+
+
+## Steps the local victim's body until it reaches its pin.
+func _settle() -> void:
+	for i in 20:
+		victim._physics_process(0.5)
+
+
+func _handle() -> Interactable:
+	return victim.get_node("Rescue")
+
+
+## A stand-in sibling system named `name` with `source` as its body.
+func _stub(name: String, source: String) -> Node:
+	var script := GDScript.new()
+	script.source_code = "extends Node\n" + source + "\n"
+	script.reload()
+	var node := Node.new()
+	node.set_script(script)
+	node.name = name
+	main.systems_root.add_child(node)
+	return node
+
+
+func _teardown() -> void:
+	main.show_menu("")
+	await tree.process_frame
+	main.free()
