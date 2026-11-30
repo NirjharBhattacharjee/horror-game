@@ -549,9 +549,9 @@ func _fling_point(victim: Player) -> Vector3:
 	return _floor(victim, feet + dir * maxf(reach, 0.0))
 
 
-## A ray through the world (layer 1), ignoring every player.
+## A ray through the world and its props, ignoring every player.
 func _ray(victim: Player, from: Vector3, to: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | Interactable.LAYER)
 	var skip: Array[RID] = []
 	for player: Player in _players().get_children():
 		skip.append(player.get_rid())
