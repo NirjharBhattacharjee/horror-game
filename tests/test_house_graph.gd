@@ -2,12 +2,12 @@ extends TestCase
 
 const HOUSE := preload("res://scenes/house.tscn")
 
-## The diagram in docs/plan.md, except room2's door, which the house has on dining.
+## The diagram in docs/plan.md.
 const EDGES := [
 	["entrance", "front_yard"],
 	["entrance", "room1"],
 	["entrance", "living"],
-	["dining", "room2"],
+	["living", "room2"],
 	["dining", "living"],
 	["dining", "nook"],
 	["bathroom", "nook"],
@@ -78,7 +78,9 @@ func test_paths_and_distances() -> void:
 	var house := _house()
 	var graph := HouseGraph.from_scene(house)
 	house.free()  # the graph keeps no reference to the scene
-	check_eq(graph.path("room3", "room2"), ["corridor", "dining", "room2"], "room3 to room2")
+	check_eq(
+		graph.path("room3", "room2"), ["corridor", "dining", "living", "room2"], "room3 to room2"
+	)
 	check_eq(graph.distance("storage", "kitchen"), 3, "storage to kitchen")
 	check_eq(graph.distance("room1", "room1"), 0, "same room")
 	check_eq(graph.path("room1", "room1"), [], "same room path")

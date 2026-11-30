@@ -24,9 +24,9 @@ const BRICK_PAINT := Color(0.78, 0.76, 0.72)
 ## name, floor rect (x, z, width, depth), floor colour, optional wall colour.
 const ROOMS := [
 	["Entrance", Rect2(4.0, 0.0, 4.4, 1.9), BOARDS],
-	["Room1", Rect2(0.0, 0.0, 4.0, 4.9), CARPET],
+	["Room1", Rect2(0.0, 0.0, 4.0, 3.7), CARPET],
 	["Living", Rect2(4.0, 1.9, 4.4, 3.0), CARPET],
-	["Room2", Rect2(0.0, 4.9, 4.0, 4.9), CARPET],
+	["Room2", Rect2(0.0, 3.7, 4.0, 6.1), CARPET],
 	["Dining", Rect2(4.0, 4.9, 3.0, 4.9), BOARDS],
 	["Nook", Rect2(7.0, 4.9, 1.4, 1.6), BOARDS],
 	["Bathroom", Rect2(7.0, 6.5, 2.7, 3.3), TILE_BLACK],
@@ -50,7 +50,7 @@ const OPENINGS := [
 	[Vector2(6.2, 1.9), DOOR_W, 0.0, DOOR_H],  # entrance -> living
 	[Vector2(4.0, 1.0), DOOR_W, 0.0, DOOR_H],  # entrance -> room 1
 	[Vector2(5.5, 4.9), DOOR_W, 0.0, DOOR_H],  # living -> dining
-	[Vector2(4.0, 7.0), DOOR_W, 0.0, DOOR_H],  # dining -> room 2
+	[Vector2(4.0, 4.3), DOOR_W, 0.0, DOOR_H],  # living -> room 2
 	[Vector2(7.0, 5.7), DOOR_W, 0.0, DOOR_H],  # dining -> nook
 	[Vector2(7.7, 6.5), DOOR_W, 0.0, DOOR_H],  # nook -> bathroom
 	[Vector2(5.3, 9.8), DOOR_W, 0.0, DOOR_H],  # dining -> corridor
@@ -71,6 +71,8 @@ const FENCE := [
 	[Vector2(-1.0, -6.0), Vector2(-1.0, 22.0)],
 	[Vector2(12.0, -6.0), Vector2(12.0, 22.0)],
 	[Vector2(-1.0, 22.0), Vector2(12.0, 22.0)],
+	[Vector2(-1.0, 0.0), Vector2(0.0, 0.0)],
+	[Vector2(-1.0, 10.8), Vector2(0.0, 10.8)],
 ]
 
 ## Room node -> room_id, surface, reverb, indoor.
@@ -111,7 +113,7 @@ const OPEN_EDGES := [
 const SALT := [
 	"entrance|room1",
 	"entrance|living",
-	"dining|room2",
+	"living|room2",
 	"dining|living",
 	"bathroom|nook",
 	"corridor|dining",
