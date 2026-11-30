@@ -198,9 +198,10 @@ func _night() -> Object:
 func _flicker() -> void:
 	if windup_target == 0:
 		return
-	if _torch == null:
+	if not is_instance_valid(_torch):
 		var target: Player = _main.players.get_node_or_null(str(windup_target)) if _main else null
-		if target == null:
+		if target == null or target.is_queued_for_deletion():
+			_torch = null
 			return
 		_torch = target.flashlight
 		_torch_energy = _torch.light_energy

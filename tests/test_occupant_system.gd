@@ -34,6 +34,13 @@ func test_scares_are_placed_at_their_markers() -> void:
 	check(
 		system.scares["hatch"].global_position.is_equal_approx(hatch_spot.global_position), "hatch"
 	)
+	var house_hatch: Node = main.world.find_child("Living", true, false).get_node("Fireplace/Hatch")
+	for mesh: MeshInstance3D in house_hatch.find_children("*", "MeshInstance3D", true, false):
+		check(not mesh.visible, "the house's own hatch is hidden: %s" % mesh.name)
+	check(
+		house_hatch.find_children("*", "CollisionShape3D", true, false).size() > 0,
+		"and still collides"
+	)
 	await _teardown()
 
 
@@ -138,6 +145,17 @@ func test_windup_flickers_the_torch_and_hushes() -> void:
 	check(dark, "the torch drops out")
 	system._windup(0)
 	check_eq(player.flashlight.light_energy, energy, "back after")
+	await _teardown()
+
+
+func test_flicker_survives_the_target_leaving() -> void:
+	await _setup()
+	system._windup(1)
+	system._flicker()
+	main.players.remove_child(player)
+	player.free()
+	system._flicker()
+	check(system._torch == null, "lets go of the torch")
 	await _teardown()
 
 
