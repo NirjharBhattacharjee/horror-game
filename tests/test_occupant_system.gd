@@ -29,7 +29,24 @@ func test_scares_are_placed_at_their_markers() -> void:
 	await _setup()
 	var ids: Array = system.scares.keys()
 	ids.sort()
-	check_eq(ids, ["breath", "hatch", "possum", "silence", "walker"], "all five placed")
+	check_eq(
+		ids,
+		[
+			"breath",
+			"curtains",
+			"face",
+			"hands",
+			"hatch",
+			"knocking",
+			"mattress",
+			"photo",
+			"possum",
+			"shadow",
+			"silence",
+			"walker"
+		],
+		"all placed"
+	)
 	var hatch_spot: Node3D = _marker("hatch")
 	check(
 		system.scares["hatch"].global_position.is_equal_approx(hatch_spot.global_position), "hatch"
@@ -54,7 +71,7 @@ func test_a_scare_without_a_marker_is_skipped() -> void:
 	system.place_scares(empty)
 	var ids: Array = system.scares.keys()
 	ids.sort()
-	check_eq(ids, ["breath", "possum", "silence"], "only the ones played at a player")
+	check_eq(ids, ["breath", "face", "photo", "possum", "silence"], "only the ones with no marker")
 	await _teardown()
 
 
@@ -63,7 +80,7 @@ func test_every_scare_plays_and_resets() -> void:
 	var hushed: Array = []
 	system.hush.connect(func(time: float) -> void: hushed.append(time))
 	for id: String in system.scares:
-		system._play(id, 1)
+		system._play(id, 1, Vector3.ZERO)
 		for i in 10:
 			if system.scares[id].has_method("_process"):
 				system.scares[id]._process(0.5)

@@ -1,0 +1,30 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/scares/shadow.gd" id="1_scare"]
+
+[sub_resource type="Gradient" id="Gradient_shadow"]
+colors = PackedColorArray(0, 0, 0, 0.92, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_shadow"]
+gradient = SubResource("Gradient_shadow")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="StandardMaterial3D" id="Material_shadow"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("Texture_shadow")
+
+[sub_resource type="PlaneMesh" id="Mesh_shadow"]
+material = SubResource("Material_shadow")
+size = Vector2(0.8, 1.9)
+
+[node name="Shadow" type="Node3D"]
+script = ExtResource("1_scare")
+id = "shadow"
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.955, 0, 0.296, 0, 1, 0, -0.296, 0, 0.955, 0, 0.012, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_shadow")
