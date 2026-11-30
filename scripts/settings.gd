@@ -23,8 +23,9 @@ static var mouse_scale := 1.0
 ## Read by the possession view: true drops the roll and shake, keeps the red edges.
 static var reduce_shake := false
 
-## The file these live in. Tests point it elsewhere.
-var path := "user://settings.cfg"
+## The file these live in; empty means defaults, never saved. Headless runs
+## (tests, CI) use defaults so a player's file can't change them.
+var path := "" if DisplayServer.get_name() == "headless" else "user://settings.cfg"
 ## Label -> linear volume 0..1.
 var volumes := {}
 
@@ -51,11 +52,13 @@ func _ready() -> void:
 ## Reads the file (missing keys keep their defaults), applies it and shows it.
 func load_settings() -> void:
 	var file := ConfigFile.new()
-	file.load(path)
-	mouse_scale = file.get_value("controls", "mouse_scale", 1.0)
-	reduce_shake = file.get_value("view", "reduce_shake", false)
+	if path:
+		file.load(path)
+	mouse_scale = _number(file.get_value("controls", "mouse_scale", 1.0), 1.0, MOUSE_MIN, MOUSE_MAX)
+	var shake: Variant = file.get_value("view", "reduce_shake", false)
+	reduce_shake = shake is bool and shake
 	for label: String in VOLUMES:
-		volumes[label] = file.get_value("audio", label.to_lower(), 1.0)
+		volumes[label] = _number(file.get_value("audio", label.to_lower(), 1.0), 1.0, 0.0, 1.0)
 	apply()
 	_mouse.set_value_no_signal(mouse_scale)
 	for label: String in _sliders:
@@ -65,6 +68,8 @@ func load_settings() -> void:
 
 ## Writes these settings into the file, keeping whatever else is there.
 func save_settings() -> void:
+	if not path:
+		return
 	var file := ConfigFile.new()
 	file.load(path)
 	file.set_value("controls", "mouse_scale", mouse_scale)
@@ -80,7 +85,14 @@ func apply() -> void:
 		for bus: StringName in VOLUMES[label]:
 			var index := AudioServer.get_bus_index(bus)
 			if index >= 0:
-				AudioServer.set_bus_volume_db(index, linear_to_db(volumes[label]))
+				AudioServer.set_bus_volume_db(index, maxf(linear_to_db(volumes[label]), -80.0))
+
+
+## A number from the file, clamped; anything else is the default.
+static func _number(value: Variant, fallback: float, low: float, high: float) -> float:
+	if value is float or value is int:
+		return clampf(value, low, high)
+	return fallback
 
 
 func _changed() -> void:

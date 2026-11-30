@@ -129,7 +129,12 @@ text = "Resume"
 custom_minimum_size = Vector2(0, 40)
 text = "Fullscreen"
 
-[node name="Settings" type="VBoxContainer" parent="UI/Pause/Center/Box"]
+[node name="SettingsScroll" type="ScrollContainer" parent="UI/Pause/Center/Box"]
+custom_minimum_size = Vector2(320, 260)
+horizontal_scroll_mode = 0
+
+[node name="Settings" type="VBoxContainer" parent="UI/Pause/Center/Box/SettingsScroll"]
+size_flags_horizontal = 3
 script = ExtResource("3_settings")
 
 [node name="Leave" type="Button" parent="UI/Pause/Center/Box"]

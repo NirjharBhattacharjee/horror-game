@@ -49,3 +49,33 @@ func test_values_save_load_and_apply() -> void:
 	Settings.mouse_scale = 1.0
 	Settings.reduce_shake = false
 	DirAccess.remove_absolute(PATH)
+
+
+func test_junk_values_are_clamped_or_defaulted() -> void:
+	DirAccess.remove_absolute(PATH)
+	var file := ConfigFile.new()
+	file.set_value("controls", "mouse_scale", 50)
+	file.set_value("view", "reduce_shake", "yes")
+	file.set_value("audio", "master", -3)
+	file.set_value("audio", "world", "loud")
+	file.save(PATH)
+	var settings := _make()
+	check_eq(Settings.mouse_scale, Settings.MOUSE_MAX, "mouse clamped")
+	check(not Settings.reduce_shake, "string shake ignored")
+	check_eq(settings.volumes["Master"], 0.0, "volume clamped")
+	check_eq(settings.volumes["World"], 1.0, "string volume defaulted")
+	check(
+		AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Master")) >= -80.0,
+		"mute is finite"
+	)
+	settings.volumes["Master"] = 1.0
+	settings.apply()
+	settings.free()
+	Settings.mouse_scale = 1.0
+	DirAccess.remove_absolute(PATH)
+
+
+func test_headless_uses_defaults() -> void:
+	var settings := Settings.new()
+	check_eq(settings.path, "", "no file when headless")
+	settings.free()
