@@ -1,8 +1,33 @@
-# Fry Station
+# BOND
 
-A grey-box first-person prototype of one fast-food task: dropping fries. An order comes in, you fill a basket, lower it into the oil, wait for the beep, drain, salt, bag and hand off, while a second order lands on top of the first.
+BOND, a co-op horror game; work in progress.
 
-It is the first piece of a horror game. The scares will come later and will corrupt this routine, so the routine has to be tense and fun by itself first. v0.1 has no horror in it.
+## How to play
+
+1. Install [git](https://git-scm.com/downloads), then clone the repo:
+   ```sh
+   git clone https://github.com/NirjharBhattacharjee/horror-game.git
+   ```
+2. Start the game. The first run downloads Godot 4.7.2 once and checks it.
+   - **macOS or Linux:** run `./play.sh` in the repo folder.
+   - **Windows:** double-click `play.bat`.
+
+   When you host, Windows Firewall or macOS asks whether to accept incoming connections. Allow it.
+3. One player picks **Host**. Their screen shows their IP address and UDP port 7777.
+4. The other player picks **Join** and types that IP address in.
+
+Where you play from decides which IP to use:
+
+- **Same Wi-Fi:** the host's local IP (it starts with `192.168.`, `10.` or `172.16.` to `172.31.`) works as it is.
+- **Different houses:** pick one.
+  - The host forwards UDP port 7777 on their router to their computer and shares their public IP (search "what is my IP"). If the WAN IP on the router's status page differs from that, the internet provider shares one address between customers (carrier-grade NAT) and port forwarding can't work; use a VPN instead.
+  - Both players join the same VPN, such as [Tailscale](https://tailscale.com) (optional, needs a free account), and the joiner types the host's Tailscale IP.
+
+## Fry Station (old prototype)
+
+The rest of this README describes Fry Station v0.1, the prototype BOND replaces. It will be rewritten.
+
+A grey-box first-person prototype of one fast-food task: dropping fries.
 
 ## Status
 
@@ -27,7 +52,7 @@ v0.1 is playable: one room, one fry station, two overlapping orders per shift. P
 
 Look at a station and the prompt at the bottom of the screen says what E will do there, or why it can't. You carry one thing at a time.
 
-## How to play
+## A shift
 
 A shift is two orders. The first arrives a few seconds in. The second lands while your first basket is cooking.
 
