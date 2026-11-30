@@ -91,3 +91,59 @@ func test_night_two_has_clues_and_its_own_dread() -> void:
 	check_eq(night.dread, night.cap(), "dread stops at the cap")
 	night.progress("clues", 3)
 	check_eq(night.state, Night.State.LEAVING, "every clue read")
+
+
+func _rite() -> Night:
+	return Night.new(config, 3, {"ring": 1, "candles": 5, "hatch": 1, "speak": 1})
+
+
+func test_rite_objectives_unlock_in_order() -> void:
+	var night := _rite()
+	var ids: Array = night.objectives.map(func(o: Dictionary) -> String: return o.id)
+	check_eq(ids, ["ring", "candles", "hatch", "speak"], "night 3's objectives")
+	check(night.unlocked("ring") and not night.unlocked("candles"), "only the ring at first")
+	night.progress("candles", 1)
+	night.progress("hatch", 1)
+	check_eq(night.objectives[1].done + night.objectives[2].done, 0, "locked ones do not move")
+	night.progress("ring", 1)
+	night.progress("candles", 4)
+	check(not night.unlocked("hatch"), "four candles are not enough")
+	night.progress("candles", 1)
+	night.progress("hatch", 1)
+	check(night.done("hatch") and night.unlocked("speak"), "then the hatch, then speak")
+	check(Night.new(config, 1, {"seal": 1, "salt": 1}).unlocked("salt"), "night 1 has no order")
+
+
+func test_rite_speak_needs_everyone_unbroken() -> void:
+	var night := _rite()
+	night.tick(config.rite_speak_time, 2, 0, 2)
+	check(not night.done("speak"), "speaking before the hatch does nothing")
+	for id: String in ["ring", "candles", "hatch"]:
+		night.progress(id, 5)
+	night.tick(config.rite_speak_time, 2, 0, 1)
+	check(not night.done("speak"), "one of two is not everyone")
+	night.tick(config.rite_speak_time - 1.0, 2, 0, 2)
+	night.tick(0.1, 2, 0, 1)
+	night.tick(1.0, 2, 0, 2)
+	check(not night.done("speak"), "a broken hold starts again")
+	night.tick(config.rite_speak_time - 1.0, 2, 0, 2)
+	check(night.done("speak"), "a full unbroken hold")
+	check_eq(night.state, Night.State.LEAVING, "then leave")
+
+
+func test_forfeit_by_walking_out_before_the_hatch() -> void:
+	var night := _rite()
+	night.tick(config.gather_time - 0.5, 2, 0, 0, 2)
+	night.tick(0.5, 2, 0, 0, 1)
+	check_eq(night.state, Night.State.ACTIVE, "someone went back in")
+	night.tick(config.gather_time, 2, 0, 0, 2)
+	check_eq(night.state, Night.State.FORFEIT, "everyone walked out")
+	check(night.finished(), "the run is over")
+	var opened := _rite()
+	for id: String in ["ring", "candles", "hatch"]:
+		opened.progress(id, 5)
+	opened.tick(config.gather_time * 2.0, 2, 0, 0, 2)
+	check_eq(opened.state, Night.State.ACTIVE, "too late once the hatch is open")
+	var first := Night.new(config, 1, {"seal": 1})
+	first.tick(config.gather_time * 2.0, 1, 0, 0, 1)
+	check_eq(first.state, Night.State.ACTIVE, "only on the rite night")

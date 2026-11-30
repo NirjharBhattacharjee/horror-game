@@ -13,6 +13,7 @@ dread_per_objective = 0.03
 dread_starts = PackedFloat32Array(0, 0.3, 0.6)
 dread_caps = PackedFloat32Array(0.5, 0.8, 1)
 seal_time = 2.0
+hatch_open_time = 2.0
 salt_time = 1.5
 salt_bag_charges = 4
 photo_cooldown = 2.0

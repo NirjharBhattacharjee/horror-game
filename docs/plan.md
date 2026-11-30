@@ -117,7 +117,7 @@ The house is the source of truth for the layout. `scripts/house.gd` builds it at
 | `doorway` | `Marker3D` in the opening | `rooms` (the two room ids it joins), `salt` (true where a salt line goes) |
 | `cabinet_spot` | `Marker3D` | none. At least six: kitchen four, bathroom one, stained bedroom one. |
 | `supply_spot` | `Marker3D` in the entrance | none |
-| `clue_spot` | `Marker3D` | `clue` 0, 1, 2: back bedroom, shed, storage |
+| `clue_spot` | `Marker3D` | `clue` 0, 1, 2: back bedroom, shed, storage; `wall` true for one upright on a wall |
 | `candle_spot` | `Marker3D`, five around the fireplace | none |
 | `hatch_spot` | `Marker3D` at the fireplace hatch | none |
 | `scare_spot` | `Marker3D` | `scare`: the scare id it belongs to |
@@ -307,7 +307,7 @@ What players see and hear is presentation: the rise, the shake, the camera roll 
 
 ### The name
 
-`NameGen.make(rng)` returns three syllables from three fixed lists of invented syllables (`Mor`, `a`, `wen`) and the joined name. Reading clue `n` reveals syllable `n` to everyone. The HUD shows what is known: `MOR · _ · WEN`. Saying the name works once all three are known.
+`NameGen.make(rng)` returns three syllables from three fixed lists of invented syllables (`Mur`, `a`, `wen`) and the joined name. Reading clue `n` reveals syllable `n` to everyone. The HUD shows what is known: `MUR · _ · WEN`. Saying the name works once all three are known.
 
 ### Sound
 
