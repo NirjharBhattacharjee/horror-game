@@ -160,6 +160,18 @@ func test_a_fling_lands_inside_the_house() -> void:
 	await _teardown()
 
 
+func test_a_body_lands_on_the_floor_not_on_a_prop() -> void:
+	await _setup(false)
+	var floor_at: Vector3 = system._floor(victim, victim.global_position)
+	var prop := Interactable.new()  # a cabinet or crate where the body comes down
+	main.world.add_child(prop)
+	prop.global_position = floor_at
+	await tree.physics_frame
+	check_eq(system._floor(victim, victim.global_position), floor_at, "under the prop")
+	prop.free()
+	await _teardown()
+
+
 func test_a_refused_name_tells_the_speaker() -> void:
 	await _setup(true)
 	system.start(2)

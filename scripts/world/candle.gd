@@ -62,5 +62,5 @@ func prompt_text(player: Node) -> String:
 	if lit:
 		return "Lit"
 	if not night.unlocked("candles"):
-		return "A place for a candle"
+		return ""
 	return "No candles" if player.candles <= 0 else "Hold E: set and light a candle"
