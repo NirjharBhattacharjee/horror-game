@@ -88,7 +88,7 @@ func test_lobby_waits_for_start_and_names_reach_a_late_joiner() -> void:
 	check_eq(late.players.get_node("1").player_name, "Ann", "late joiner sees the host's name")
 	check_eq(late.players.get_node(id).player_name, "Bo", "and the first joiner's")
 	var mine: Player = late.players.get_node(str(late.multiplayer.get_unique_id()))
-	check_eq(mine.player_name, "Player 3", "an empty name gets a default")
+	check_eq(mine.player_name, "Player 1", "an empty name gets the lowest unused default")
 	check_eq(late.players.get_node("1").name_label.text, "Ann", "the name floats over the head")
 	late.show_menu("")
 	await tree.process_frame

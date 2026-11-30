@@ -4,7 +4,9 @@
 ## RPCs). Time that matters to the rules moves with the host systems' _process(delta).
 extends TestCase
 
+## The first port tried; the next ones are tried while busy (panes run the suite at once).
 const PORT := 17790
+const PORT_TRIES := 20
 const MAX_FRAMES := 300
 
 var host: Node
@@ -18,14 +20,12 @@ var cid := 0
 
 
 func test_two_players_play_all_three_nights() -> void:
-	if not await _connect(PORT):
+	if not await _connect():
 		await _free()
 		return
 	var me: Player = _me(host)
 	var you: Player = _me(client)
 	var you_on_host: Player = host.players.get_node(str(cid))
-	h_night.rng.seed = 7
-	h_night.start_night(1)
 	await _until(func() -> bool: return c_night.card.text.begins_with("NIGHT 1"))
 	check(c_night.card.visible, "the client sees night 1's card")
 
@@ -144,7 +144,7 @@ func test_two_players_play_all_three_nights() -> void:
 
 
 func test_two_players_walk_out_on_night_three() -> void:
-	if not await _connect(PORT + 1):
+	if not await _connect():
 		await _free()
 		return
 	h_night.start_night(3)
@@ -160,15 +160,20 @@ func test_two_players_walk_out_on_night_three() -> void:
 	await _free()
 
 
-## Hosts on `port`, joins, starts from the lobby, and waits for the client's night.
-func _connect(port: int) -> bool:
+## Hosts on the first free port from PORT, joins, starts night 1 from the lobby,
+## and waits for the client's night.
+func _connect() -> bool:
 	host = _add_main("Host")
 	client = _add_main("Client")
 	config = host.config
-	check_eq(host.host(port), OK, "host starts")
+	var port := PORT
+	while port < PORT + PORT_TRIES and host.host(port) != OK:
+		port += 1
+	check(port < PORT + PORT_TRIES, "host starts")
 	check_eq(client.join("127.0.0.1", port), OK, "client joins")
-	await _until(func() -> bool: return _count(host) == 2 and _count(client) == 2 and client.lobby)
-	host.start_night()  # the lobby's Start night
+	await _until(func() -> bool: return _count(host) == 2 and _count(client) == 2)
+	_system(host, "Night").rng.seed = 7
+	host.start_night()
 	await _until(
 		func() -> bool:
 			return (

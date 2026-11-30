@@ -1,0 +1,42 @@
+name: play-scripts
+
+# Runs each play script headless from a fresh runner, through the real
+# download, SHA-512 check and import. Manual, plus PRs that change a script
+# or this file. Never part of `checks`. No engine cache, on purpose.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - play.sh
+      - play.bat
+      - play.ps1
+      - .github/workflows/play-scripts.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # stdin from NUL, so the `pause` play.bat runs on error returns at once.
+      - name: play.bat
+        shell: cmd
+        run: play.bat --headless --quit < NUL
+      # play.bat may not pass on the exit code, so check play.ps1's own.
+      - name: play.ps1
+        shell: pwsh
+        run: ./play.ps1 --headless --quit
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ./play.sh --headless --quit

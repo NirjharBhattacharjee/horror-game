@@ -361,11 +361,15 @@ func _start() -> void:
 func _add_player(id: int) -> void:
 	var at := Vector3.UP
 	var points := _spawn_points()
-	var live := 0
+	var taken := PackedStringArray()
 	if not points.is_empty():
 		at = points[0].global_position
-	for player: Node3D in players.get_children():
-		live += int(not player.is_queued_for_deletion())
+	for player: Player in players.get_children():
+		if not player.is_queued_for_deletion():
+			taken.append(player.player_name)
+	var n := 1
+	while "Player %d" % n in taken:
+		n += 1
 	for point in points:
 		var free := true
 		for player: Node3D in players.get_children():
@@ -374,7 +378,7 @@ func _add_player(id: int) -> void:
 		if free:
 			at = point.global_position
 			break
-	spawner.spawn([id, at, clean_name(_names.get(id, ""), "Player %d" % (live + 1))])
+	spawner.spawn([id, at, clean_name(_names.get(id, ""), "Player %d" % n)])
 
 
 ## The world's nodes in group `spawn`, in tree order.
