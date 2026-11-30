@@ -211,7 +211,7 @@ func test_plays_night_two_to_won_and_learns_the_name() -> void:
 	check_eq(possession.say_name(rescuer), "name unknown", "refused before the third clue")
 	var last: Interactable = system._clues[2]
 	var at := last.global_position
-	rescuer.global_position = Vector3(at.x, rescuer.global_position.y, at.z)  # on the floor below
+	rescuer.global_position = Vector3(at.x - 0.6, rescuer.global_position.y, at.z)  # facing it
 	check_eq(rescuer.handle_request(2, last), "", "the third clue")
 	check(system.name_known(), "the name is known")
 	var shown := " · ".join(
@@ -228,9 +228,8 @@ func test_plays_night_two_to_won_and_learns_the_name() -> void:
 	player.global_position = entrance
 	rescuer.global_position = entrance
 	system._process(config.gather_time)
-	check_eq(system.night.state, Night.State.WON, "night 2 won")
-	check(system.card.text == system.END_TEXT, "the last night so far ends the run")
-	system.start_night(3)
+	check_eq(system.night.number, 3, "night 2 won, and night 3 follows")
+	check(system.card.text.begins_with("NIGHT 3"), "night 3's card")
 	check(system.name_known(), "the name survives into night 3")
 	system.start_night(2)
 	check(not system.name_known(), "a restarted night 2 hides it again")
@@ -260,3 +259,92 @@ func _count(group: StringName) -> int:
 ## Stands the player on `target`, well within reach.
 func _reach(target: Node3D) -> void:
 	player.global_position = target.global_position
+
+
+func test_plays_night_three_to_the_ending() -> void:
+	await _setup()
+	main._add_player(2)
+	var other: Player = main.players.get_node("2")
+	var events := []
+	system.world_event.connect(func(n: String, _at: Vector3) -> void: events.append(n))
+	system.rng.seed = 5
+	system.start_night(1)
+	var cabinet: Node3D = system._cabinets.values()[0]
+	system.seal(cabinet)
+	system.start_night(2)
+	check(system.sealed.has(String(cabinet.name)), "seals stay sealed into night 2")
+	for index in 3:
+		system.read_clue(index)
+	system.start_night(3)
+	var needs: Array = system.night.objectives.map(func(o: Dictionary) -> int: return o.need)
+	check_eq(needs, [1, 5, 1, 1], "ring, five candles, hatch, speak")
+	check_eq(system._candles.size(), _count(&"candle_spot"), "a candle at every spot")
+	var candle: Interactable = system._candles.values()[0]
+	_reach(candle)
+	check_eq(candle.prompt_text(player), "A place for a candle", "locked before the ring")
+	var crate: Interactable = system._props.get_node("SupplyCrate")
+	_reach(crate)
+	crate.interact(player)
+	check_eq(player.candles, 5, "five candles from the crate")
+	_reach(system._ring)
+	system._ring.interact(player)
+	system._ring.interact_hold(player, config.salt_time)
+	check(system._ring.laid and system.night.done("ring"), "the ring is poured")
+	check_eq(player.salt_charges, config.salt_bag_charges - 1, "for one charge")
+	for each: Interactable in system._candles.values():
+		_reach(each)
+		each.interact(player)
+		each.interact_hold(player, config.candle_light_time)
+	check(system._candles.values().all(func(c: Node) -> bool: return c.lit), "all lit")
+	check(candle._light.visible, "a lit candle is a light")
+	check_eq(player.candles, 0, "every candle used")
+	var hatch: Interactable = system._hatch
+	check(hatch.door != null and hatch.door.visible, "the house's hatch is shut")
+	player.global_position = hatch.global_position + Vector3(-1.0, -0.3, 0.0)
+	hatch.interact(player)
+	hatch.interact_hold(player, config.seal_time)
+	check(system.night.done("hatch") and not hatch.door.visible, "the hatch is open")
+	check(events.has("ring") and events.has("match") and events.has("hatch"), "events fired")
+
+	var living := player.global_position
+	other.global_position = living + Vector3(0, 0, 0.5)
+	check_eq(main.graph.room_at(living), "living", "in the living room")
+	system._speaking = {1: true, 2: true}
+	system._process(config.rite_speak_time - 1.0)
+	system._speaking.erase(2)
+	system._process(0.1)
+	system._speaking[2] = true
+	system._process(1.0)
+	check(not system.night.done("speak"), "a broken hold starts again")
+	system._process(config.rite_speak_time)
+	check(system.night.done("speak"), "spoken together")
+	check_eq(system.night.state, Night.State.LEAVING, "now leave")
+	var entrance: Vector3 = crate.global_position + Vector3(0, 0.2, 0)
+	player.global_position = entrance
+	other.global_position = entrance
+	system._process(config.gather_time)
+	check_eq(system.night.state, Night.State.WON, "the run is won")
+	check(system.marked in [1, 2], "a player is marked")
+	var texts := [
+		system.ending_text(false, system.marked, 1), system.ending_text(false, system.marked, 2)
+	]
+	var marked_lines := texts.filter(
+		func(t: String) -> bool: return t.ends_with(system.MARKED_LINE)
+	)
+	check_eq(marked_lines.size(), 1, "exactly one player gets the other last line")
+	var name := "".join(PackedStringArray(system.name_syllables))
+	check(texts[0].contains("Bond returned in full.") and texts[0].contains(name), "signed")
+	check_eq(system.card.text, system.ending_text(false, system.marked, 1), "the host's ending")
+	_teardown()
+
+
+func test_walking_out_on_night_three_forfeits() -> void:
+	await _setup()
+	system.start_night(3)
+	player.global_position = Vector3(5.0, 0.1, -3.0)
+	check_eq(main.graph.room_at(player.global_position), "front_yard", "out the front door")
+	system._process(config.gather_time)
+	check_eq(system.night.state, Night.State.FORFEIT, "the bond is forfeited")
+	check_eq(system.card.text, system.FORFEIT_TEXT, "the forfeit card")
+	check_eq(system.marked, 0, "nobody is marked")
+	_teardown()
