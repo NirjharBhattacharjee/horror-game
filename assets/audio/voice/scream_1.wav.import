@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bnhldy1yowbd0"
-path="res://.godot/imported/scream.wav-8b22c4f80d349647b96d6dc013003ead.sample"
+uid="uid://cgv2pgtgpng6m"
+path="res://.godot/imported/scream_1.wav-184e741489afe4a00d7eb6d449dec297.sample"
 
 [deps]
 
-source_file="res://assets/audio/voice/scream.wav"
-dest_files=["res://.godot/imported/scream.wav-8b22c4f80d349647b96d6dc013003ead.sample"]
+source_file="res://assets/audio/voice/scream_1.wav"
+dest_files=["res://.godot/imported/scream_1.wav-184e741489afe4a00d7eb6d449dec297.sample"]
 
 [params]
 

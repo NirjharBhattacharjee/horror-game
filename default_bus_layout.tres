@@ -1,5 +1,54 @@
 [gd_resource type="AudioBusLayout" format=3]
 
+[sub_resource type="AudioEffectReverb" id="ReverbSmall"]
+resource_name = "Reverb"
+predelay_msec = 5.0
+room_size = 0.15
+damping = 0.85
+spread = 0.4
+dry = 0.0
+wet = 0.25
+
+[sub_resource type="AudioEffectReverb" id="ReverbTile"]
+resource_name = "Reverb"
+predelay_msec = 15.0
+room_size = 0.45
+damping = 0.05
+spread = 0.8
+dry = 0.0
+wet = 0.55
+
+[sub_resource type="AudioEffectReverb" id="ReverbRoom"]
+resource_name = "Reverb"
+predelay_msec = 12.0
+room_size = 0.35
+damping = 0.5
+spread = 0.6
+dry = 0.0
+wet = 0.3
+
+[sub_resource type="AudioEffectReverb" id="ReverbHall"]
+resource_name = "Reverb"
+predelay_msec = 25.0
+room_size = 0.65
+damping = 0.35
+spread = 0.8
+dry = 0.0
+wet = 0.4
+
+[sub_resource type="AudioEffectReverb" id="ReverbOutside"]
+resource_name = "Reverb"
+predelay_msec = 60.0
+room_size = 0.9
+damping = 0.8
+spread = 1.0
+dry = 0.0
+wet = 0.12
+
+[sub_resource type="AudioEffectLowPassFilter" id="Muffle"]
+resource_name = "LowPassFilter"
+cutoff_hz = 600.0
+
 [resource]
 bus/1/name = &"Ambience"
 bus/1/solo = false
@@ -37,3 +86,51 @@ bus/6/mute = false
 bus/6/bypass_fx = false
 bus/6/volume_db = 0.0
 bus/6/send = &"Master"
+bus/7/name = &"ReverbSmall"
+bus/7/solo = false
+bus/7/mute = false
+bus/7/bypass_fx = false
+bus/7/volume_db = 0.0
+bus/7/send = &"Master"
+bus/7/effect/0/effect = SubResource("ReverbSmall")
+bus/7/effect/0/enabled = true
+bus/8/name = &"ReverbTile"
+bus/8/solo = false
+bus/8/mute = false
+bus/8/bypass_fx = false
+bus/8/volume_db = 0.0
+bus/8/send = &"Master"
+bus/8/effect/0/effect = SubResource("ReverbTile")
+bus/8/effect/0/enabled = true
+bus/9/name = &"ReverbRoom"
+bus/9/solo = false
+bus/9/mute = false
+bus/9/bypass_fx = false
+bus/9/volume_db = 0.0
+bus/9/send = &"Master"
+bus/9/effect/0/effect = SubResource("ReverbRoom")
+bus/9/effect/0/enabled = true
+bus/10/name = &"ReverbHall"
+bus/10/solo = false
+bus/10/mute = false
+bus/10/bypass_fx = false
+bus/10/volume_db = 0.0
+bus/10/send = &"Master"
+bus/10/effect/0/effect = SubResource("ReverbHall")
+bus/10/effect/0/enabled = true
+bus/11/name = &"ReverbOutside"
+bus/11/solo = false
+bus/11/mute = false
+bus/11/bypass_fx = false
+bus/11/volume_db = 0.0
+bus/11/send = &"Master"
+bus/11/effect/0/effect = SubResource("ReverbOutside")
+bus/11/effect/0/enabled = true
+bus/12/name = &"Muffled"
+bus/12/solo = false
+bus/12/mute = false
+bus/12/bypass_fx = false
+bus/12/volume_db = -4.0
+bus/12/send = &"Master"
+bus/12/effect/0/effect = SubResource("Muffle")
+bus/12/effect/0/enabled = true
