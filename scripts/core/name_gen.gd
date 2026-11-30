@@ -2,7 +2,7 @@
 class_name NameGen
 extends RefCounted
 
-const FIRST: Array[String] = ["Mor", "Thul", "Vey", "Ush", "Gorv", "Ix"]
+const FIRST: Array[String] = ["Mur", "Thul", "Vey", "Ush", "Gorv", "Ix"]
 const MIDDLE: Array[String] = ["a", "ul", "eth", "o", "ir", "ya"]
 const LAST: Array[String] = ["wen", "rax", "doth", "mek", "zul", "skel"]
 
