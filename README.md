@@ -43,7 +43,7 @@ Where you play from decides which IP to use:
 | F | Torch on and off |
 | Left mouse | Flash photo |
 | V | Speak: hold it to say the name |
-| Esc | Menu: Resume, Fullscreen, Quit to menu, Quit game. Frees the mouse; a click resumes. |
+| Esc | Menu: Resume, Fullscreen, Quit to menu, Quit game. Frees the mouse; Esc or Resume to go back. |
 | F11, Ctrl+Cmd+F or Alt+Enter | Toggle fullscreen (F11 is Show Desktop on macOS, so use Ctrl+Cmd+F there) |
 
 The prompt at the bottom of the screen says what E will do on what you are looking at.
@@ -66,7 +66,7 @@ When the house takes someone, they rise to the ceiling, scream, and get thrown a
 - **Drag them down** (hold E with no salt). Two people are faster than one. A throw knocks back half the progress.
 - **Say the name** (hold V near them), once all three parts are known. Frees them at once, then the whole crew waits a while before it works again.
 
-The one on the ceiling mashes E to struggle, which fills part of the bar on its own, or all of it when nobody else is standing. If nobody gets them down in time they drop, down, until someone holds E on them to revive them. If everyone is taken or down, the night is lost.
+The one on the ceiling mashes E to struggle, which fills part of the bar on its own, or all of it when nobody else is standing (if nobody else is standing, they wake somewhere else instead). If nobody gets them down in time they drop, down, until someone holds E on them to revive them. If everyone is down, the night starts again.
 
 Solo works the same way: struggle free and you wake up somewhere else in the house.
 
