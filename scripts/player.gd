@@ -33,6 +33,8 @@ var state := State.FREE:
 			_pose()
 var salt_charges := 0
 var candles := 0
+## Set by Main when it spawns the player; shown above everyone else's head.
+var player_name := ""
 ## The interactable under the crosshair within reach, or null. Owner only.
 var focused: Interactable
 ## While true, input is ignored and the body goes where `pin_to` sends it.
@@ -51,6 +53,7 @@ var _pin_speed := 0.0
 @onready var hud: CanvasLayer = $Hud
 @onready var prompt: Label = $Hud/Prompt
 @onready var hold_bar: ProgressBar = $Hud/Hold
+@onready var name_label: Label3D = $NameLabel
 
 
 func _enter_tree() -> void:
@@ -64,6 +67,8 @@ func _ready() -> void:
 	# Your own capsule would block your camera; everyone else sees it.
 	body.visible = not local
 	hud.visible = local
+	name_label.text = player_name
+	name_label.visible = not local
 	ray.target_position = Vector3(0, 0, -reach)
 	ray.add_exception(self)
 	ray.enabled = local

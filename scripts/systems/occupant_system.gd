@@ -8,7 +8,7 @@
 ## res://scenes/scares/: each at its `scare_spot` markers, or at the target
 ## player. A scare with no marker in the house is skipped. On the host, a `Night`
 ## `world_event` a scare `wants` plays it when the director lets it (`fire`).
-## Nothing ticks once the night is finished.
+## Nothing ticks before `Night` starts a night (the lobby) or once it is finished.
 ## Every scare is reset whenever the Occupant restarts.
 extends Node
 
@@ -164,8 +164,9 @@ func _host_tick(delta: float) -> void:
 		_night_rules = rules
 		if restart:
 			_restart()
-	# The night is over (end card up): no stalking, possession or scares.
-	if rules and rules.finished():
+	# The night is over (end card up), or not begun (lobby): no stalking, possession or scares.
+	var waiting := rules == null and get_node_or_null("../Night") != null
+	if waiting or (rules and rules.finished()):
 		return
 	var night := get_node_or_null("../Night")
 	var salted: Array = night.salted() if night and night.has_method("salted") else []

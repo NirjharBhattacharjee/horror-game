@@ -4,6 +4,7 @@
 ## salt ring among them and the hatch at the `hatch_spot`. It fires the camera
 ## flash and draws the objectives and the cards. On the host it owns the `Night`
 ## rules, ticks them, and sends every change to the other peers as a snapshot.
+## The host starts night 1 once Main is out of its lobby.
 ## On night 3 each peer tells the host while its player holds speak.
 extends Node
 
@@ -381,8 +382,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_props):
 		if _main and _main.playing:
-			_begin()
+			spawn_props(_main.world)
 		return
+	# Night 1 waits for the host to end the lobby.
+	if multiplayer.is_server() and night == null and _main and not _main.lobby:
+		start_night(1)
 	_local_wait = maxf(_local_wait - delta, 0.0)
 	for peer: int in _photo_wait:
 		_photo_wait[peer] -= delta
@@ -399,12 +403,6 @@ func _process(delta: float) -> void:
 	_send_speak()
 	if multiplayer.is_server() and night and not night.finished():
 		_tick_host(delta)
-
-
-func _begin() -> void:
-	spawn_props(_main.world)
-	if multiplayer.is_server():
-		start_night(1)
 
 
 func _tick_host(delta: float) -> void:
