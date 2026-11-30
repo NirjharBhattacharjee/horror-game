@@ -21,10 +21,14 @@ const REVERB_BUS := {
 	"hall": &"ReverbHall",
 	"outside": &"ReverbOutside",
 }
-## `world_event` name -> its cues.
+## `world_event` name -> its cues, in order. A number waits that many seconds
+## before the next cue.
 const EVENT_CUES := {
-	"seal": [&"tape", &"cabinet_shut"],
+	"seal": [&"tape", 0.4, &"cabinet_shut"],
 	"salt": [&"salt_pour"],
+	"ring": [&"salt_pour"],
+	"match": [&"match"],
+	"hatch": [&"hatch"],
 	"salt_burn": [&"salt_burn"],
 	"photo": [&"shutter"],
 }
@@ -59,6 +63,8 @@ var _room_tone: AudioStreamPlayer
 var _hush_left := 0.0
 ## Player node name -> [last position, metres since the last step, last variant].
 var _walk := {}
+## Event cues still to play: [seconds left, the rest of the cue list, position].
+var _later: Array = []
 
 @onready var drone: Drone = $Drone
 
@@ -75,6 +81,7 @@ func _process(delta: float) -> void:
 		if _main and _main.playing:
 			_begin()
 		return
+	_play_later(delta)
 	var here := listener_room()
 	_mix_sources(here)
 	_mix_beds(here, delta)
@@ -135,6 +142,9 @@ func _begin() -> void:
 		area.reverb_bus_name = reverb_bus(String(area.get_meta("reverb", "")))
 		area.reverb_bus_amount = reverb_amount
 		area.reverb_bus_uniformity = 0.0
+		# Where rooms overlap, the smaller one wins.
+		var box: Vector3 = (area.get_child(0).shape as BoxShape3D).size
+		area.priority = -int(box.x * box.y * box.z)
 		if area.get_meta("room_id") == "kitchen":
 			var shape: Node3D = area.get_child(0)
 			var floor_at: float = shape.global_position.y - (shape.shape as BoxShape3D).size.y / 2.0
@@ -159,7 +169,7 @@ func _on_node_added(node: Node) -> void:
 
 
 func _mix_sources(here: String) -> void:
-	_sources = _sources.filter(func(s: Node) -> bool: return is_instance_valid(s))
+	_sources = _sources.filter(func(s: Variant) -> bool: return is_instance_valid(s))
 	for source in _sources:
 		if not source.is_inside_tree():
 			continue
@@ -179,7 +189,7 @@ func _mix_beds(here: String, delta: float) -> void:
 			bed.bus = MUFFLED if indoor else &"Ambience"
 			bed.volume_db = outside_db
 	if _insects:
-		_insects.volume_db = outside_db + linear_to_db(insect_gain)
+		_insects.volume_db = maxf(outside_db + linear_to_db(insect_gain), -80.0)
 	if _room_tone:
 		_room_tone.volume_db = room_tone_db if indoor else -80.0
 
@@ -212,8 +222,27 @@ func _footsteps(player: Node3D, delta: float) -> void:
 
 
 func _on_world_event(event_name: String, at: Vector3) -> void:
-	for cue: StringName in EVENT_CUES.get(event_name, []):
-		play_at(cue, at)
+	_play_cues(EVENT_CUES.get(event_name, []), at)
+
+
+## Plays `cues` up to the first wait, and queues the rest.
+func _play_cues(cues: Array, at: Vector3) -> void:
+	for i in cues.size():
+		if cues[i] is float:
+			_later.append([cues[i], cues.slice(i + 1), at])
+			return
+		play_at(cues[i], at)
+
+
+func _play_later(delta: float) -> void:
+	var due := []
+	for item: Array in _later:
+		item[0] -= delta
+		if item[0] <= 0.0:
+			due.append(item)
+	for item: Array in due:
+		_later.erase(item)
+		_play_cues(item[1], item[2])
 
 
 func _on_hush(duration: float) -> void:

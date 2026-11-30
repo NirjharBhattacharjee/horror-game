@@ -7,8 +7,18 @@ const RATE := 22050
 ## Loop length. Every frequency below makes whole cycles in it, so the loop is seamless.
 const SECONDS := 4.0
 ## [hz, amplitude]: a low fundamental, a near-unison partner that beats against it,
-## and a fifth above.
-const PARTIALS := [[55.0, 0.45], [55.5, 0.35], [82.5, 0.2], [110.25, 0.08]]
+## a fifth above, and harmonics small speakers can play.
+const PARTIALS := [
+	[55.0, 0.45],
+	[55.5, 0.35],
+	[82.5, 0.2],
+	[110.25, 0.08],
+	[110.0, 0.25],
+	[165.0, 0.12],
+	[220.0, 0.06]
+]
+## The partials' summed amplitude, so the peak never clips.
+const HEADROOM := 1.55
 ## Slow swell, in hz (one per loop).
 const SWELL := 0.25
 
@@ -36,7 +46,7 @@ static func make_stream() -> AudioStreamWAV:
 		var v := 0.0
 		for p: Array in PARTIALS:
 			v += p[1] * sin(TAU * p[0] * t)
-		v *= 0.7 + 0.3 * sin(TAU * SWELL * t)
+		v *= (0.7 + 0.3 * sin(TAU * SWELL * t)) / HEADROOM
 		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS

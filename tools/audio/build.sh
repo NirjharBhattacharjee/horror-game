@@ -218,8 +218,8 @@ shot "$DL/ghostbreath.flac" "$OUT/voice/breath_2.wav" "asetrate=44100*0.85,aresa
 m=$(find_one madness a3-menacing.ogg)
 shot "$m" "$OUT/voice/whisper_1.wav" "atrim=0:4.6,areverse,highpass=f=400,aecho=0.8:0.6:120:0.35" -4
 shot "$m" "$OUT/voice/whisper_2.wav" "atrim=8.45:12.2,areverse,highpass=f=400,aecho=0.8:0.6:120:0.35" -4
-# The possession scream as three overlapping 4 s takes, so each loop can differ,
-# and its pitched-down distorted twin played with it.
+# The possession scream as three overlapping 4 s one-shot takes, played one after another,
+# over its pitched-down distorted twin, which loops.
 take=1
 for cut in 0.25:4.25 3.5:7.5 6.8:10.8; do
 	shot "$DL/scream_horror1.mp3" "$OUT/voice/scream_$take.wav" \

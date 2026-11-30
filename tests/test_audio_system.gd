@@ -94,9 +94,34 @@ func test_world_events_play_their_cues() -> void:
 	var cues := []
 	system.cue_played.connect(func(cue: StringName, _at: Vector3) -> void: cues.append(cue))
 	var night: Node = main.find_child("Night", true, false)
-	for event: String in ["seal", "salt", "salt_burn", "photo", "refill"]:
+	for event: String in ["salt", "salt_burn", "photo", "ring", "match", "hatch", "refill"]:
 		night.world_event.emit(event, Vector3.ZERO)
-	check_eq(cues, [&"tape", &"cabinet_shut", &"salt_pour", &"salt_burn", &"shutter"], "cues")
+	var want := [&"salt_pour", &"salt_burn", &"shutter", &"salt_pour", &"match", &"hatch"]
+	check_eq(cues, want, "cues")
+	cues.clear()
+	night.world_event.emit("seal", Vector3.ZERO)
+	check_eq(cues, [&"tape"], "the tape first")
+	system._process(0.2)
+	check_eq(cues, [&"tape"], "the cabinet waits")
+	system._process(0.3)
+	check_eq(cues, [&"tape", &"cabinet_shut"], "then shuts")
+	_teardown()
+
+
+func test_the_smaller_room_wins() -> void:
+	await _setup()
+	system._process(0.0)
+	var at := _centre("kitchen") + Vector3.UP
+	var best: Area3D
+	for area: Area3D in tree.get_nodes_in_group(&"room"):
+		var shape: CollisionShape3D = area.get_child(0)
+		var half: Vector3 = (shape.shape as BoxShape3D).size / 2.0
+		var local := (at - shape.global_position).abs()
+		var inside := local.x <= half.x and local.y <= half.y and local.z <= half.z
+		if inside and (best == null or area.priority > best.priority):
+			best = area
+	check(best != null, "the kitchen has an area")
+	check_eq(best.reverb_bus_name, &"ReverbTile", "a kitchen source gets ReverbTile")
 	_teardown()
 
 
