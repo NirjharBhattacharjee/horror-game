@@ -8,6 +8,7 @@ const POSITIVE: Array[StringName] = [
 	&"join_timeout",
 	&"gather_time",
 	&"seal_time",
+	&"hatch_open_time",
 	&"salt_time",
 	&"photo_cooldown",
 	&"clue_read_time",
@@ -68,6 +69,8 @@ const FRACTIONS: Array[StringName] = [
 @export_group("Crew")
 ## Hold to seal a cabinet.
 @export var seal_time := 2.0
+## Hold to open the hatch on night 3.
+@export var hatch_open_time := 2.0
 ## Hold to lay a salt line.
 @export var salt_time := 1.5
 ## Salt charges the supply crate gives per refill.
