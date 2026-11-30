@@ -1,9 +1,35 @@
-## The scene root. Holds the one GameConfig every scene script reads. With an
-## invalid one it logs the problems first, then quits. Checks in _enter_tree,
-## before any child's _ready reads the config. R reloads the scene at any time.
-extends Node3D
+## The one scene: main menu, world and players. Host, Join or Solo starts a game
+## with ENet high-level multiplayer (host = server, peer id 1). The world is
+## res://scenes/house.tscn when it exists, else a flat floor; players spawn at
+## the world's nodes in group `spawn`. Esc opens the pause menu. Leaving, a
+## failed join or losing the host returns to the main menu with a message.
+extends Node
+
+const HOUSE := "res://scenes/house.tscn"
+const FLAT := "res://scenes/flat.tscn"
+const PLAYER := preload("res://scenes/player.tscn")
 
 @export var config: GameConfig
+
+## True from the start of a game (solo, hosting, or joined) until back at the menu.
+var playing := false
+## The host's IPv4 addresses, shown so friends know what to type.
+var host_addresses := PackedStringArray()
+
+## "ip:port" of the last join, and seconds left before giving up on it.
+var _joining := ""
+var _join_left := 0.0
+
+@onready var world: Node3D = $World
+@onready var players: Node3D = $Players
+@onready var spawner: MultiplayerSpawner = $PlayerSpawner
+@onready var menu: Control = $UI/Menu
+@onready var message: Label = $UI/Menu/Center/Box/Message
+@onready var address: LineEdit = $UI/Menu/Center/Box/Address
+@onready var port: SpinBox = $UI/Menu/Center/Box/PortRow/Port
+@onready var pause_menu: Control = $UI/Pause
+@onready var fullscreen_button: Button = $UI/Pause/Center/Box/Fullscreen
+@onready var info: Label = $UI/Info
 
 
 func _enter_tree() -> void:
@@ -14,6 +40,221 @@ func _enter_tree() -> void:
 		get_tree().quit(1)
 
 
+func _ready() -> void:
+	spawner.spawn_function = _spawn_player
+	port.value = config.default_port
+	var box := $UI/Menu/Center/Box
+	box.get_node("Host").pressed.connect(func() -> void: host(int(port.value)))
+	box.get_node("Join").pressed.connect(func() -> void: join(address.text, int(port.value)))
+	address.text_submitted.connect(func(text: String) -> void: join(text, int(port.value)))
+	box.get_node("Solo").pressed.connect(solo)
+	box.get_node("Quit").pressed.connect(quit)
+	var pause_box := $UI/Pause/Center/Box
+	pause_box.get_node("Resume").pressed.connect(resume)
+	fullscreen_button.pressed.connect(toggle_fullscreen)
+	pause_box.get_node("Leave").pressed.connect(show_menu.bind(""))
+	pause_box.get_node("Quit").pressed.connect(quit)
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_start)
+	multiplayer.connection_failed.connect(func() -> void: show_menu(_unreachable()))
+	multiplayer.server_disconnected.connect(
+		func() -> void: show_menu("The host left or the connection dropped.")
+	)
+	show_menu("")
+
+
+## The IPv4 addresses worth telling a friend: no loopback, no link-local.
+static func lan_ipv4s(addresses: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for ip in addresses:
+		if ip.contains(":") or not ip.is_valid_ip_address():
+			continue
+		if not ip.begins_with("127.") and not ip.begins_with("169.254."):
+			out.append(ip)
+	return out
+
+
+## Starts a server on `on_port` and enters the game as player 1.
+func host(on_port: int) -> Error:
+	_close_peer()
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(on_port, config.max_players - 1)
+	if err != OK:
+		show_menu(
+			"Could not host on port %d (%s). Is a game already open?" % [on_port, error_string(err)]
+		)
+		return err
+	multiplayer.multiplayer_peer = peer
+	host_addresses = lan_ipv4s(IP.get_local_addresses())
+	_start()
+	return OK
+
+
+## Connects to a host. The game starts once connected (`connected_to_server`).
+func join(ip: String, on_port: int) -> Error:
+	_close_peer()
+	ip = ip.strip_edges()
+	if ip.is_empty():
+		show_menu("Type the host's IP address first.")
+		return ERR_INVALID_PARAMETER
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(ip, on_port)
+	if err != OK:
+		show_menu("Could not join %s:%d (%s)." % [ip, on_port, error_string(err)])
+		return err
+	multiplayer.multiplayer_peer = peer
+	_joining = "%s:%d" % [ip, on_port]
+	_join_left = config.join_timeout
+	message.text = "Connecting to %s..." % _joining
+	return OK
+
+
+## Plays alone, with no network.
+func solo() -> void:
+	_close_peer()
+	_start()
+
+
+## Drops any game and connection and shows the main menu with `text`.
+func show_menu(text: String) -> void:
+	_close_peer()
+	playing = false
+	_join_left = 0.0
+	host_addresses = PackedStringArray()
+	for child in world.get_children() + players.get_children():
+		child.queue_free()
+	menu.visible = true
+	pause_menu.visible = false
+	info.visible = false
+	message.text = text
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func resume() -> void:
+	pause_menu.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func quit() -> void:
+	_close_peer()
+	get_tree().quit()
+
+
+func toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN
+	)
+	fullscreen_button.text = "Fullscreen" if full else "Windowed"
+
+
+func _notification(what: int) -> void:
+	# Say goodbye so clients return to the menu at once instead of timing out.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_close_peer()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"restart"):
-		get_tree().reload_current_scene()
+	if event.is_action_pressed(&"toggle_fullscreen"):
+		toggle_fullscreen()
+	elif not playing:
+		return
+	elif event.is_action_pressed(&"ui_cancel"):
+		if pause_menu.visible:
+			resume()
+		else:
+			pause_menu.visible = true
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseButton and event.pressed and not pause_menu.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if _join_left > 0.0:
+		_join_left -= delta
+		if _join_left <= 0.0:
+			show_menu(_unreachable())
+	if not playing:
+		return
+	var count := "Players %d/%d" % [players.get_child_count(), config.max_players]
+	if host_addresses.is_empty():
+		info.text = count
+	else:
+		info.text = (
+			"Hosting. Friends join: %s  port %d\n%s"
+			% [", ".join(host_addresses), int(port.value), count]
+		)
+
+
+func _unreachable() -> String:
+	return "Couldn't reach %s. Check the IP, that they are hosting, and the port." % _joining
+
+
+func _start() -> void:
+	_join_left = 0.0
+	playing = true
+	menu.visible = false
+	info.visible = true
+	var path := HOUSE if ResourceLoader.exists(HOUSE) else FLAT
+	world.add_child((load(path) as PackedScene).instantiate())
+	if multiplayer.is_server():
+		_add_player(multiplayer.get_unique_id())
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Server only: spawns peer `id`'s player on every peer, at the first spawn
+## point nobody stands on (the first one if all are taken).
+func _add_player(id: int) -> void:
+	var at := Vector3.UP
+	var points := _spawn_points()
+	if not points.is_empty():
+		at = points[0].global_position
+	for point in points:
+		var free := true
+		for player: Node3D in players.get_children():
+			if not player.is_queued_for_deletion():
+				free = free and player.global_position.distance_to(point.global_position) > 0.5
+		if free:
+			at = point.global_position
+			break
+	spawner.spawn([id, at])
+
+
+## The world's nodes in group `spawn`, in tree order.
+func _spawn_points() -> Array[Node3D]:
+	var points: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"spawn"):
+		if world.is_ancestor_of(node):
+			points.append(node)
+	return points
+
+
+func _spawn_player(data: Array) -> Node:
+	var player := PLAYER.instantiate()
+	player.name = str(data[0])
+	player.position = data[1]
+	return player
+
+
+func _on_peer_connected(id: int) -> void:
+	if multiplayer.is_server() and playing:
+		_add_player(id)
+
+
+func _on_peer_disconnected(id: int) -> void:
+	if multiplayer.is_server():
+		var player := players.get_node_or_null(str(id))
+		if player:
+			player.queue_free()
+
+
+func _close_peer() -> void:
+	var peer := multiplayer.multiplayer_peer
+	if peer == null or peer is OfflineMultiplayerPeer:
+		return
+	peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()

@@ -4,14 +4,6 @@
 
 [resource]
 script = ExtResource("1")
-cook_time = 20.0
-grace_window = 10.0
-overcook_limit = 30.0
-fill_min = 0.7
-fill_max = 0.9
-order_time_limit = 120.0
-burn_stun_time = 2.0
-fill_rate = 0.4
-drain_time = 3.0
-first_order_delay = 3.0
-second_order_cook_fraction = 0.5
+default_port = 7777
+max_players = 4
+join_timeout = 10.0
