@@ -8,11 +8,14 @@ const SFX := "res://scripts/audio/sfx.gd"
 
 ## The director's id for this scare, and the `scare` value of its markers.
 @export var id := ""
-## Plays at the target player, so it needs no `scare_spot`.
+## Needs no `scare_spot`: it plays at the target player, or where the house
+## event that set it off happened.
 @export var at_target := false
 
 ## The Occupant system that placed it.
 var system: Node
+## Where the house event that set it off happened (see `wants`), else zero.
+var spot := Vector3.ZERO
 
 
 ## Puts the scare at its markers (none when `at_target`).
@@ -29,6 +32,12 @@ func play(_target: Node3D) -> void:
 ## Back to how it was placed.
 func reset() -> void:
 	pass
+
+
+## Host: whether the `Night` system's `world_event` `event` at `at` should play
+## it. A scare that says yes is an `event` row in the director's table.
+func wants(_event: String, _at: Vector3) -> bool:
+	return false
 
 
 ## Plays an `Sfx` cue at `at`. Nothing when the sound set is not there.

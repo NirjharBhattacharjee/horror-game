@@ -147,6 +147,23 @@ func test_a_different_version_is_refused() -> void:
 	await _until(func() -> bool: return host.multiplayer.get_peers().is_empty())
 	check_eq(_count(host), 1, "no player spawned for the refused peer")
 	check(host.playing, "the host keeps playing")
+	client.version = host.version
+	client.join("127.0.0.1", PORT + 3)
+	await _until(func() -> bool: return _count(host) == 2)
+	check_eq(_count(host), 2, "the same version joins")
+	await _free()
+
+
+func test_an_unknown_version_plays_with_a_warning() -> void:
+	host = _add_main("Host")
+	client = _add_main("Client")
+	host.version = "abc1234"
+	client.version = MAIN.UNKNOWN_VERSION
+	host.host(PORT + 4)
+	client.join("127.0.0.1", PORT + 4)
+	await _until(func() -> bool: return _count(host) == 2 and client.playing)
+	check_eq(_count(host), 2, "joined")
+	check(client.version_warning != "" and host.version_warning != "", "both warned")
 	await _free()
 
 
@@ -159,7 +176,7 @@ func test_build_id_reads_git() -> void:
 	_write(root + "/.git/HEAD", "ref: refs/heads/main\n")
 	_write(
 		root + "/.git/packed-refs",
-		"# pack\nfedcba9876543210fedcba9876543210fedcba98 refs/heads/main\n"
+		"# pack\r\nfedcba9876543210fedcba9876543210fedcba98 refs/heads/main\r\n"
 	)
 	check_eq(MAIN.build_id(root), "fedcba9", "packed ref")
 	_write(root + "/.git/refs/heads/main", "1111111222222233333334444444555555566666\n")

@@ -25,6 +25,17 @@ func _ready() -> void:
 	set_sealed(sealed)
 
 
+## Where the house's kit draws this cabinet: its own box is not drawn, but its
+## collision, tape and highlight stay.
+func hide_box() -> void:
+	var box := get_child(0) as MeshInstance3D  # Interactable's box, added first
+	var clear := StandardMaterial3D.new()
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color.TRANSPARENT
+	box.material_override = clear
+	box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func set_sealed(on: bool) -> void:
 	sealed = on
 	if _tape:
