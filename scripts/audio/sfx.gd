@@ -37,7 +37,7 @@ const CUES := {
 	],
 	&"step_grass":
 	[&"Footsteps", "step/grass_1.wav", "step/grass_2.wav", "step/grass_3.wav", "step/grass_4.wav"],
-	&"possum": [&"World", "world/possum_1.wav", "world/possum_2.wav", "world/possum_3.wav"],
+	&"possum": [&"World", "world/possum_1.wav", "world/possum_2.wav"],
 	&"creak": [&"World", "world/creak_1.wav", "world/creak_2.wav", "world/creak_3.wav"],
 	&"knock": [&"World", "world/knock_1.wav", "world/knock_2.wav", "world/knock_3.wav"],
 	&"cabinet_shut": [&"World", "world/cabinet_shut.wav"],
@@ -52,19 +52,22 @@ const CUES := {
 	&"thud": [&"World", "world/thud.wav"],
 	&"breath": [&"Voices", "voice/breath_1.wav", "voice/breath_2.wav"],
 	&"whisper": [&"Voices", "voice/whisper_1.wav", "voice/whisper_2.wav"],
-	&"scream": [&"Voices", "voice/scream.wav"],
+	&"scream": [&"Voices", "voice/scream_1.wav", "voice/scream_2.wav", "voice/scream_3.wav"],
 	&"scream_low": [&"Voices", "voice/scream_low.wav"],
 	&"stinger_hit": [&"Scares", "scare/stinger_hit_1.wav", "scare/stinger_hit_2.wav"],
 	&"stinger_rise": [&"Scares", "scare/stinger_rise.wav"],
 }
 
 
-## Plays a random variant of `cue` at `position` (global), as a child of `parent`.
-static func play_3d(parent: Node, cue: StringName, position: Vector3) -> AudioStreamPlayer3D:
+## Plays a variant of `cue` at `position` (global), as a child of `parent`:
+## variant `variant` (from 0), or a random one when it is -1.
+static func play_3d(
+	parent: Node, cue: StringName, position: Vector3, variant := -1
+) -> AudioStreamPlayer3D:
 	if not CUES.has(cue):
 		return null
 	var player := AudioStreamPlayer3D.new()
-	_setup(player, cue)
+	_setup(player, cue, variant)
 	parent.add_child(player)
 	player.global_position = position
 	player.play()
@@ -82,9 +85,16 @@ static func play(parent: Node, cue: StringName) -> AudioStreamPlayer:
 	return player
 
 
-static func _setup(player: Node, cue: StringName) -> void:
+## How many files `cue` has; 0 for an unknown cue.
+static func variants(cue: StringName) -> int:
+	return CUES[cue].size() - 1 if CUES.has(cue) else 0
+
+
+static func _setup(player: Node, cue: StringName, variant := -1) -> void:
 	var entry: Array = CUES[cue]
+	if variant < 0:
+		variant = randi() % (entry.size() - 1)
 	player.name = String(cue)
 	player.bus = entry[0]
-	player.stream = load(DIR + entry[1 + randi() % (entry.size() - 1)])
+	player.stream = load(DIR + entry[1 + variant])
 	player.finished.connect(player.queue_free)

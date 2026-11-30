@@ -30,9 +30,8 @@ Every third-party file in this repo. All are CC0 (public domain dedication): no 
 | `assets/audio/step/tile_2.wav` | Fantozzi's Footsteps (Grass/Sand & Stone) | Fantozzi (submitted by qubodup) | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> | CC0 | `Fantozzi-StoneR1.flac`; high-passed at 250 Hz, 23 ms echo (tiled room), mono WAV |
 | `assets/audio/step/tile_3.wav` | Fantozzi's Footsteps (Grass/Sand & Stone) | Fantozzi (submitted by qubodup) | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> | CC0 | `Fantozzi-StoneL2.flac`; high-passed at 250 Hz, 23 ms echo (tiled room), mono WAV |
 | `assets/audio/step/tile_4.wav` | Fantozzi's Footsteps (Grass/Sand & Stone) | Fantozzi (submitted by qubodup) | <https://opengameart.org/content/fantozzis-footsteps-grasssand-stone> | CC0 | `Fantozzi-StoneR2.flac`; high-passed at 250 Hz, 23 ms echo (tiled room), mono WAV |
-| `assets/audio/world/possum_1.wav` | Scrapes | AntumDeluge | <https://opengameart.org/content/scrapes> | CC0 | `scrape-4.wav`; low-passed, pitched down 20% (scurrying in the roof) |
-| `assets/audio/world/possum_2.wav` | Squeaky Rat | qubodup | <https://opengameart.org/content/squeaky-rat> | CC0 | `qubodupSqueakyRatAttack.flac`; pitched down 40%, low-passed |
-| `assets/audio/world/possum_3.wav` | Mouse Imitation | AntumDeluge | <https://opengameart.org/content/mouse-imitation> | CC0 | `mouse-2.wav`; pitched down 45%, low-passed |
+| `assets/audio/world/possum_1.wav` | Scrapes | AntumDeluge | <https://opengameart.org/content/scrapes> | CC0 | `scrape-4.wav`; low-passed, pitched down 20% (scurrying in the roof), over thumps: Kenney Impact Sounds `impactSoft_heavy_001` (CC0, <https://kenney.nl/assets/impact-sounds>) an octave down |
+| `assets/audio/world/possum_2.wav` | Squeaky Rat | qubodup | <https://opengameart.org/content/squeaky-rat> | CC0 | `qubodupSqueakyRatAttack.flac`; pitched down 40%, low-passed, over thumps: Kenney Impact Sounds `impactSoft_heavy_001` (CC0, <https://kenney.nl/assets/impact-sounds>) an octave down |
 | `assets/audio/world/creak_1.wav` | 50 RPG sound effects | Kenney | <https://opengameart.org/content/50-rpg-sound-effects> | CC0 | `creak1.ogg`; pitched down 20% |
 | `assets/audio/world/creak_2.wav` | 50 RPG sound effects | Kenney | <https://opengameart.org/content/50-rpg-sound-effects> | CC0 | `creak2.ogg`; pitched down 20% |
 | `assets/audio/world/creak_3.wav` | 50 RPG sound effects | Kenney | <https://opengameart.org/content/50-rpg-sound-effects> | CC0 | `creak3.ogg`; pitched down 20% |
@@ -53,7 +52,9 @@ Every third-party file in this repo. All are CC0 (public domain dedication): no 
 | `assets/audio/voice/breath_2.wav` | Ghost breath | qubodup | <https://opengameart.org/content/ghost-breath> | CC0 | `ghostbreath.flac`, pitched down 15% |
 | `assets/audio/voice/whisper_1.wav` | Voices of Madness | eugeneloza | <https://opengameart.org/content/voices-of-madness> | CC0 | `a3-menacing.ogg` 0–4.6 s, reversed, high-passed, echo |
 | `assets/audio/voice/whisper_2.wav` | Voices of Madness | eugeneloza | <https://opengameart.org/content/voices-of-madness> | CC0 | `a3-menacing.ogg` 8.45–12.2 s, reversed, high-passed, echo |
-| `assets/audio/voice/scream.wav` | Horror scream1 | Vinrax | <https://opengameart.org/content/horror-scream1> | CC0 | `scream_horror1.mp3`, trimmed to 10.55 s, short fades |
+| `assets/audio/voice/scream_1.wav` | Horror scream1 | Vinrax | <https://opengameart.org/content/horror-scream1> | CC0 | `scream_horror1.mp3`, take 1 of 3: 0.25–4.25 s, short fades |
+| `assets/audio/voice/scream_2.wav` | Horror scream1 | Vinrax | <https://opengameart.org/content/horror-scream1> | CC0 | `scream_horror1.mp3`, take 2 of 3: 3.5–7.5 s, short fades |
+| `assets/audio/voice/scream_3.wav` | Horror scream1 | Vinrax | <https://opengameart.org/content/horror-scream1> | CC0 | `scream_horror1.mp3`, take 3 of 3: 6.8–10.8 s, short fades |
 | `assets/audio/voice/scream_low.wav` | Horror scream1 | Vinrax | <https://opengameart.org/content/horror-scream1> | CC0 | the same scream pitched down 40%, bit-crushed, tanh-distorted, low-passed (played with `scream`) |
 | `assets/audio/scare/stinger_hit_1.wav` | Jumpscare sound | Orcblood Finegold | <https://opengameart.org/content/jumpscare-sound> | CC0 | `jumpscare.wav`; mono WAV, peak -0.5 dB |
 | `assets/audio/scare/stinger_hit_2.wav` | Horror Hit Soundpack 1 | psychhead_ | <https://opengameart.org/content/horror-hit-soundpack-1> | CC0 | `Very Bassy 1.wav` layered with `High 3.wav`, peak -0.5 dB |

@@ -26,13 +26,15 @@ func test_every_cue_loads() -> void:
 			check(load(Sfx.DIR + entry[i]) is AudioStream, "%s loads %s" % [cue, entry[i]])
 
 
-func test_beds_and_screams_loop() -> void:
+func test_beds_and_scream_low_loop() -> void:
 	for cue: StringName in [&"amb_insects", &"amb_wind", &"amb_fridge", &"amb_room"]:
 		var ogg: AudioStreamOggVorbis = load(Sfx.DIR + Sfx.CUES[cue][1])
 		check(ogg.loop, "%s loops" % cue)
-	for cue: StringName in [&"scream", &"scream_low"]:
-		var wav: AudioStreamWAV = load(Sfx.DIR + Sfx.CUES[cue][1])
-		check_eq(wav.loop_mode, AudioStreamWAV.LOOP_FORWARD, "%s loops" % cue)
+	var low: AudioStreamWAV = load(Sfx.DIR + Sfx.CUES[&"scream_low"][1])
+	check_eq(low.loop_mode, AudioStreamWAV.LOOP_FORWARD, "scream_low loops")
+	for file: String in Sfx.CUES[&"scream"].slice(1):
+		var take: AudioStreamWAV = load(Sfx.DIR + file)
+		check_eq(take.loop_mode, AudioStreamWAV.LOOP_DISABLED, "%s plays once" % file)
 
 
 func test_buses_exist() -> void:
