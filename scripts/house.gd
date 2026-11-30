@@ -157,7 +157,7 @@ const MARKERS := [
 	["Storage", "scare_spot", Vector3(8.1, 1.2, 11.0), {"scare": "hands"}],
 	["Room2", "scare_spot", Vector3(2.0, 0.02, 7.4), {"scare": "shadow"}],
 	["Room1", "scare_spot", Vector3(2.0, 1.5, 0.2), {"scare": "curtains"}],
-	["Storage", "scare_spot", Vector3(9.3, 0.8, 12.4), {"scare": "knocking"}],
+	["Storage", "scare_spot", Vector3(9.25, 0.8, 10.2), {"scare": "knocking"}],
 ]
 
 ## The look. Rooms with a plaster ceiling rose; rooms with cornices and
