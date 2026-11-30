@@ -1,22 +1,24 @@
 ## The Night system. On every peer it puts a cabinet at each `cabinet_spot`, a
-## salt line at each `doorway` that takes salt and the crate at the
-## `supply_spot`, fires the camera flash, and draws the objectives and the
-## cards. On the host it owns the `Night` rules, ticks them, and sends every
-## change to the other peers as a snapshot.
+## salt line at each `doorway` that takes salt, the crate at the `supply_spot`
+## and the priest's notes at each `clue_spot`, fires the camera flash, and
+## draws the objectives and the cards. On the host it owns the `Night` rules,
+## ticks them, and sends every change to the other peers as a snapshot.
 extends Node
 
 ## Emitted on every peer for `seal`, `salt`, `refill`, `photo` and `salt_burn`.
 signal world_event(name: String, position: Vector3)
 
 ## The last night that exists. Later nights raise it.
-const LAST_NIGHT := 1
+const LAST_NIGHT := 2
 const CABINET := preload("res://scenes/world/cabinet.tscn")
 const SALT_LINE := preload("res://scenes/world/salt_line.tscn")
 const CRATE := preload("res://scenes/world/supply_crate.tscn")
+const CLUE := preload("res://scenes/world/clue.tscn")
 const LABELS := {
 	"seal": "Seal the cabinets",
 	"salt": "Salt the doorways",
 	"photo": "Photograph every room",
+	"clues": "Find the priest's notes",
 }
 const TITLES := {
 	1:
@@ -24,12 +26,38 @@ const TITLES := {
 		"NIGHT 1\nSeal the cabinets. Salt the doorways. Photograph every room.\n"
 		+ "Salt is in the crate by the door. Left mouse: camera flash."
 	),
+	2:
+	(
+		"NIGHT 2\nFind the priest's notes. Each one holds part of its name.\n"
+		+ "Once you know it all, hold V by someone it has taken."
+	),
 }
+## What clue `n` says; `%s` is its syllable. The second ends in another hand.
+const NOTES := [
+	(
+		"A diary under the bed, the ink gone brown:\n"
+		+ '"It has a name, and it hates to hear it said.\n'
+		+ 'I caught the start of it in the night: %s."'
+	),
+	(
+		"A tin in the shed, the paper folded small:\n"
+		+ '"Said whole, the name makes it let go of whoever it wears.\n'
+		+ 'The middle of it is %s."\n'
+		+ "Under that, in a different hand: do not say it at the open hatch"
+	),
+	(
+		"A page nailed inside the storage door:\n"
+		+ '"The end of it is %s. I shut it behind the iron in the fireplace.\n'
+		+ 'Whoever comes next, finish it."'
+	),
+]
 const END_TEXT := "The job is done.\nThe house is quiet. For now."
 const LEAVE_TEXT := "Gather at the entrance"
 
 ## How long a title or end card stays up.
 @export var card_time := 4.0
+## How long a clue's notes stay up.
+@export var notes_time := 8.0
 ## How long the host stays after the end card, so clients leave first.
 @export var host_linger := 1.0
 @export var flash_time := 0.12
@@ -45,6 +73,12 @@ var night: Night
 var sealed := {}
 ## Room id -> true, for indoor rooms photographed this night.
 var photographed := {}
+## The name's syllables as the crew knows them, "" for one not found yet.
+var known: Array = ["", "", ""]
+## Host: the run's name, from NameGen when night 1 starts.
+var name_syllables: Array = []
+## Host: picks the name. Seed it to fix the name.
+var rng := RandomNumberGenerator.new()
 
 ## Doorway id -> true.
 var _salted := {}
@@ -52,6 +86,8 @@ var _main: Node
 var _props: Node3D
 var _cabinets := {}
 var _lines := {}
+## Clue index -> clue.
+var _clues := {}
 var _indoor: Array[String] = []
 var _flash: OmniLight3D
 ## Host: peer id -> seconds until it may flash again.
@@ -79,9 +115,24 @@ func salted() -> Array:
 	return _salted.keys()
 
 
-## False until a later night gives the crew a name to know.
+## True once every clue has been read. Stays true through night 3.
 func name_known() -> bool:
-	return false
+	return not known.has("")
+
+
+## Whether clue `index` can be read now: from night 2 on, once.
+func can_read(index: int) -> bool:
+	return night != null and night.number >= 2 and known[index] == ""
+
+
+## Host: clue `index` was read. Tells every peer its syllable and notes.
+func read_clue(index: int) -> void:
+	if not can_read(index) or name_syllables.is_empty():
+		return
+	known[index] = name_syllables[index]
+	night.progress("clues", 1)
+	_changed()
+	_show_notes.rpc(index, known[index])
 
 
 ## Puts the night's props at the markers under `root` and adds them there.
@@ -107,6 +158,11 @@ func spawn_props(root: Node) -> void:
 			_lines[line.doorway] = line
 	for marker: Node3D in _markers(root, &"supply_spot"):
 		_place(CRATE, "SupplyCrate", marker, true)
+	for marker: Node3D in _markers(root, &"clue_spot"):
+		var index: int = marker.get_meta("clue")
+		var clue := _place(CLUE, "Clue%d" % index, marker, true)
+		clue.index = index
+		_clues[index] = clue
 	for area: Node3D in _markers(root, &"room"):
 		if area.get_meta("indoor", false):
 			_indoor.append(String(area.get_meta("room_id")))
@@ -121,6 +177,9 @@ func start_night(number: int) -> void:
 	_photo_wait.clear()
 	if number == 1:
 		_salted.clear()
+		name_syllables = NameGen.make(rng).syllables
+	if number <= 2:
+		known = ["", "", ""]
 	for player: Player in _players():
 		player.state = Player.State.FREE
 		player.salt_charges = 0
@@ -198,6 +257,7 @@ func snapshot() -> Dictionary:
 		"sealed": sealed.keys(),
 		"salted": _salted.keys(),
 		"photographed": photographed.keys(),
+		"known": known.duplicate(),
 	}
 
 
@@ -211,6 +271,7 @@ func apply_snapshot(data: Dictionary) -> void:
 	sealed = _set_of(data.sealed)
 	_salted = _set_of(data.salted)
 	photographed = _set_of(data.photographed)
+	known = data.known.duplicate()
 	_refresh()
 
 
@@ -284,6 +345,8 @@ func _tick_host(delta: float) -> void:
 func _needs(number: int) -> Dictionary:
 	if number == 1:
 		return {"seal": _cabinets.size(), "salt": _lines.size(), "photo": _indoor.size()}
+	if number == 2:
+		return {"clues": _clues.size()}
 	return {}
 
 
@@ -326,10 +389,10 @@ func _set_of(keys: Array) -> Dictionary:
 	return out
 
 
-func _show_card(text: String) -> void:
+func _show_card(text: String, time := card_time) -> void:
 	card.text = text
 	card.visible = true
-	_card_left = card_time
+	_card_left = time
 
 
 func _changed() -> void:
@@ -350,6 +413,11 @@ func _refresh() -> void:
 					% [LABELS.get(objective.id, objective.id), objective.done, objective.need]
 				)
 			)
+		if night.number >= 2:
+			var parts := known.map(
+				func(s: String) -> String: return s.to_upper() if s != "" else "_"
+			)
+			lines.append("Name: %s" % " · ".join(PackedStringArray(parts)))
 		if night.state == Night.State.LEAVING:
 			lines.append(LEAVE_TEXT)
 	objectives_label.text = "\n".join(lines)
@@ -376,6 +444,12 @@ func _begin_night(data: Dictionary) -> void:
 	me.set_controlled(false)
 	me.global_position = spawns[ids.find(me.peer_id()) % spawns.size()].global_position
 	me.velocity = Vector3.ZERO
+
+
+## Someone read clue `index`: everyone sees its notes.
+@rpc("authority", "call_local", "reliable")
+func _show_notes(index: int, syllable: String) -> void:
+	_show_card(NOTES[index] % syllable, notes_time)
 
 
 @rpc("authority", "call_local", "reliable")

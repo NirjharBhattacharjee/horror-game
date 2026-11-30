@@ -118,8 +118,8 @@ func test_plays_night_one_to_won() -> void:
 	player.global_position = crate.global_position + Vector3(0, 0.2, 0)
 	check_eq(main.graph.room_at(player.global_position), "entrance", "at the entrance")
 	system._process(config.gather_time)
-	check_eq(system.night.state, Night.State.WON, "won")
-	check(system.card.visible and system.card.text == system.END_TEXT, "end card")
+	check_eq(system.night.number, 2, "won, and night 2 follows")
+	check(system.card.visible and system.card.text.begins_with("NIGHT 2"), "night 2's card")
 	check(events.has("seal") and events.has("salt") and events.has("refill"), "events fired")
 
 	# A peer joining mid-night gets the night as it was at `snap`.
@@ -179,6 +179,61 @@ func test_late_joiner_snapshot() -> void:
 	var done: Array = late.night.objectives.map(func(o: Dictionary) -> int: return o.done)
 	check_eq(done, [2, 1, 0], "counts carried over")
 	late.free()
+	_teardown()
+
+
+func test_plays_night_two_to_won_and_learns_the_name() -> void:
+	await _setup()
+	main._add_player(2)
+	var rescuer: Player = main.players.get_node("2")
+	var possession: Node = main.get_node("Systems/Possession")
+	system.rng.seed = 3
+	system.start_night(1)
+	var syllables: Array = system.name_syllables.duplicate()
+	system.start_night(2)
+	check_eq(system.night.objectives.map(func(o: Dictionary) -> int: return o.need), [3], "3 clues")
+	check_eq(system.night.dread, float(config.dread_starts[1]), "night 2's dread")
+	check(system.card.text.begins_with("NIGHT 2"), "title card")
+	check(system.objectives_label.text.ends_with("Name: _ · _ · _"), "HUD: nothing known")
+	check_eq(system._clues.size(), _count(&"clue_spot"), "a clue at every spot")
+	for index in 2:
+		var clue: Interactable = system._clues[index]
+		_reach(clue)
+		clue.interact(player)
+		clue.interact_hold(player, config.clue_read_time)
+		check_eq(system.known[index], syllables[index], "clue %d gives its syllable" % index)
+	check(
+		system.card.text.ends_with("do not say it at the open hatch"), "the second clue's warning"
+	)
+	check(not system.name_known(), "two of three")
+	possession.start(1)
+	rescuer.global_position = player.global_position + Vector3(1, 0, 0)
+	check_eq(possession.say_name(rescuer), "name unknown", "refused before the third clue")
+	var last: Interactable = system._clues[2]
+	var at := last.global_position
+	rescuer.global_position = Vector3(at.x, rescuer.global_position.y, at.z)  # on the floor below
+	check_eq(rescuer.handle_request(2, last), "", "the third clue")
+	check(system.name_known(), "the name is known")
+	var shown := " · ".join(
+		PackedStringArray(syllables.map(func(s: String) -> String: return s.to_upper()))
+	)
+	check(system.objectives_label.text.contains("Name: " + shown), "HUD shows the name")
+	rescuer.global_position = player.global_position + Vector3(1, 0, 0)
+	check_eq(possession.say_name(rescuer), "", "allowed after it")
+	check_eq(player.state, Player.State.FREE, "named free")
+	check_eq(system.night.state, Night.State.LEAVING, "all read")
+	var entrance: Vector3 = (
+		system._props.get_node("SupplyCrate").global_position + Vector3(0, 0.2, 0)
+	)
+	player.global_position = entrance
+	rescuer.global_position = entrance
+	system._process(config.gather_time)
+	check_eq(system.night.state, Night.State.WON, "night 2 won")
+	check(system.card.text == system.END_TEXT, "the last night so far ends the run")
+	system.start_night(3)
+	check(system.name_known(), "the name survives into night 3")
+	system.start_night(2)
+	check(not system.name_known(), "a restarted night 2 hides it again")
 	_teardown()
 
 
