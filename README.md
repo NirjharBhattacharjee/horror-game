@@ -19,12 +19,14 @@ Something in the house takes one of you at a time, pins them to the ceiling, and
    - **Windows:** double-click `play.bat`.
 
    When you host, Windows Firewall or macOS asks whether to accept incoming connections. Allow it.
-3. One player picks **Host**. Their screen shows their IP address and UDP port 7777.
-4. The other player picks **Join** and types that IP address in.
+3. Everyone types a name on the menu. It shows above your head in the game.
+4. One player picks **Host**. Their screen shows their IP address and UDP port 7777.
+5. The others pick **Join** and type that IP address in.
+6. Everyone waits in the lobby, which lists who has joined. When the crew is in, the host presses **Start night** (Esc frees the mouse to click it). Someone who joins after that still joins the game.
 
 To play alone, pick **Solo**.
 
-Before each session, both players run `git pull` in the repo folder: host and joiner need the same version.
+Before each session, everyone runs `git pull` in the repo folder: host and joiners need the same version. If they differ, the joiner is sent back to the menu with "Host runs a different version… Both run git pull." A ZIP download has no git history, so its version can't be checked: it plays anyway, with a warning on screen. Cloning is better.
 
 Where you play from decides which IP to use:
 
@@ -60,7 +62,7 @@ Salt lines laid on night 1 stay down for the rest of the run, and they still slo
 
 ## Getting someone off the ceiling
 
-When the house takes someone, they rise to the ceiling, scream, and get thrown around the room every few seconds. Look at them and:
+When the house takes someone, they rise to the ceiling, scream, and get thrown around the room every few seconds. Their view is pinned up there and shakes, with red at the edges. Look at them and:
 
 - **Throw salt** (E, while you carry salt). Frees them at once, for one charge.
 - **Drag them down** (hold E with no salt). Two people are faster than one. A throw knocks back half the progress.
