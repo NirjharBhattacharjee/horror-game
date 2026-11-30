@@ -82,21 +82,28 @@ func _ready() -> void:
 		var yard := _area(row[0])
 		var r: Rect2 = row[1]
 		_flat(yard, r, 0.005, row[2])
+	var lines := {}
 	for row: Array in ROOMS:
 		var room := _area(row[0])
 		var r: Rect2 = row[1]
-		var wall: Color = row[3] if row.size() > 3 else WHITE
 		_box(room, _at(r.get_center(), 0.0), Vector3(r.size.x, 0.04, r.size.y), row[2])
 		_box(room, _at(r.get_center(), WALL_H + 0.05), Vector3(r.size.x, 0.1, r.size.y), WHITE)
-		var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-		for i in 4:
-			_wall(room, c[i], c[(i + 1) % 4], wall)
+		if row.size() > 3:
+			# Own-colour walls sit just inside the rect, behind any shared white wall.
+			var c := _corners(r.grow(-WALL_T))
+			for i in 4:
+				_wall(room, c[i], c[(i + 1) % 4], row[3])
+		else:
+			var c := _corners(r)
+			for i in 4:
+				_add_line(lines, c[i], c[(i + 1) % 4])
 		var light := OmniLight3D.new()
 		light.position = _at(r.get_center(), WALL_H - 0.3)
 		light.light_color = Color(1.0, 0.85, 0.65)
 		light.light_energy = 0.35
 		light.omni_range = maxf(r.size.x, r.size.y) + 1.0
 		room.add_child(light)
+	_build_lines(lines)
 	for f: Array in FENCE:
 		var a: Vector2 = f[0]
 		var b: Vector2 = f[1]
@@ -139,6 +146,42 @@ func _props() -> void:
 	yard.add_child(pole)
 
 
+func _corners(r: Rect2) -> Array:
+	return [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+
+
+## Collects a white wall edge by its line, so walls shared by two rooms are built once.
+func _add_line(lines: Dictionary, a: Vector2, b: Vector2) -> void:
+	var horizontal := is_equal_approx(a.y, b.y)
+	var at := a.y if horizontal else a.x
+	var key := "%s%.2f" % ["h" if horizontal else "v", at]
+	if not lines.has(key):
+		lines[key] = [horizontal, at, []]
+	var lo := minf(a.x, b.x) if horizontal else minf(a.y, b.y)
+	var hi := maxf(a.x, b.x) if horizontal else maxf(a.y, b.y)
+	lines[key][2].append([lo, hi])
+
+
+## Merges the overlapping edges on each line and builds each merged run once.
+func _build_lines(lines: Dictionary) -> void:
+	var walls := _area("Walls")
+	for line: Array in lines.values():
+		var at: float = line[1]
+		var spans: Array = line[2]
+		spans.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		var merged := [spans[0].duplicate()]
+		for span: Array in spans.slice(1):
+			if span[0] <= merged[-1][1] + 0.001:
+				merged[-1][1] = maxf(merged[-1][1], span[1])
+			else:
+				merged.append(span.duplicate())
+		for span: Array in merged:
+			if line[0]:
+				_wall(walls, Vector2(span[0], at), Vector2(span[1], at), WHITE)
+			else:
+				_wall(walls, Vector2(at, span[0]), Vector2(at, span[1]), WHITE)
+
+
 func _area(area_name: String) -> Node3D:
 	var node := Node3D.new()
 	node.name = area_name
@@ -154,7 +197,7 @@ func _wall(parent: Node3D, a: Vector2, b: Vector2, color: Color) -> void:
 	for o: Array in OPENINGS:
 		var rel: Vector2 = o[0] - a
 		var along := rel.dot(dir)
-		if absf(rel.cross(dir)) < 0.06 and along > 0.0 and along < length:
+		if absf(rel.cross(dir)) < WALL_T + 0.01 and along > 0.0 and along < length:
 			cuts.append([along - o[1] / 2.0, along + o[1] / 2.0, o[2], o[3]])
 	cuts.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
 	var start := 0.0
@@ -162,6 +205,8 @@ func _wall(parent: Node3D, a: Vector2, b: Vector2, color: Color) -> void:
 		_segment(parent, a, dir, length, [start, cut[0], 0.0, WALL_H], color)
 		_segment(parent, a, dir, length, [cut[0], cut[1], 0.0, cut[2]], color)
 		_segment(parent, a, dir, length, [cut[0], cut[1], cut[3], WALL_H], color)
+		if cut[2] > 0.0:  # window: an invisible pane so nobody climbs through
+			_segment(parent, a, dir, length, [cut[0], cut[1], cut[2], cut[3]], Color.TRANSPARENT)
 		start = cut[1]
 	_segment(parent, a, dir, length, [start, length, 0.0, WALL_H], color)
 
@@ -195,15 +240,17 @@ func _flat(parent: Node3D, r: Rect2, y: float, color: Color) -> void:
 	parent.add_child(mesh)
 
 
-## A solid box with collision, centred at pos (local to parent).
+## A solid box with collision, centred at pos (local to parent). A transparent
+## colour gives collision only.
 func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = BoxMesh.new()
-	(mesh.mesh as BoxMesh).size = size
-	mesh.material_override = _mat(color)
-	body.add_child(mesh)
+	if color.a > 0.0:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = BoxMesh.new()
+		(mesh.mesh as BoxMesh).size = size
+		mesh.material_override = _mat(color)
+		body.add_child(mesh)
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
 	(shape.shape as BoxShape3D).size = size
