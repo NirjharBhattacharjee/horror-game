@@ -197,6 +197,44 @@ func test_the_name_needs_night_and_the_cooldown() -> void:
 	await _teardown()
 
 
+func test_the_victim_view_follows_state_and_leaves_the_body_alone() -> void:
+	await _setup(false)
+	var cam := victim.camera
+	system.start(1)
+	var at := victim.global_position
+	var head := victim.head.transform
+	system._process(system.fx_fade)
+	check(system.vignette.visible and system.vignette.modulate.a > 0.0, "red edges")
+	check(cam.rotation.x < -1.0, "looking down")
+	check(cam.position != Vector3.ZERO, "shaking")
+	check(system.hud.visible and system.hint.text == "Mash E to struggle", "solo prompt")
+	system._fling(1, at)
+	check_eq(system._jolt_left, system.jolt, "a fling jolts")
+	victim.pin_to(at)
+	system.possession.salt()
+	system._process(system.fx_fade)
+	check(not system.vignette.visible, "edges gone")
+	check_eq(cam.transform, Transform3D.IDENTITY, "view back")
+	check_eq(victim.global_position, at, "the body never moved")
+	check_eq(victim.head.transform, head, "nor the synced head")
+	await _teardown()
+
+
+func test_teammates_see_the_body_jitter_in_place() -> void:
+	await _setup(true)
+	system.start(2)
+	var at := rescuer.global_position
+	system._process(0.1)
+	check(rescuer.body.position.x != 0.0 or rescuer.body.position.z != 0.0, "jitters")
+	check_eq(rescuer.global_position, at, "the body stays put")
+	check_eq(victim.camera.transform, Transform3D.IDENTITY, "not my view")
+	system.cancel()
+	rescuer.state = Player.State.FREE  # as the night's restart does
+	system._process(0.1)
+	check_eq(Vector2(rescuer.body.position.x, rescuer.body.position.z), Vector2.ZERO, "still")
+	await _teardown()
+
+
 ## A solo game in the house; with `crew`, player 2 stands next to player 1.
 func _setup(crew: bool) -> void:
 	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
