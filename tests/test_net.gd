@@ -46,6 +46,9 @@ func test_lan_ipv4s_keeps_only_addresses_to_share() -> void:
 func test_host_and_client_connect_and_sync() -> void:
 	host = _add_main("Host")
 	client = _add_main("Client")
+	for main: Node in [host, client]:
+		main.load_systems("res://tests/fixtures/systems")
+	host.get_node("Systems/Alpha").data = {"sealed": [2, 5]}
 	check_eq(host.host(PORT), OK, "host starts")
 	check(not host.host_addresses.is_empty() or IP.get_local_addresses().size() <= 2, "host IPs")
 	check_eq(client.join("127.0.0.1", PORT), OK, "client starts connecting")
@@ -63,6 +66,17 @@ func test_host_and_client_connect_and_sync() -> void:
 	check(mine.camera.current and not theirs.camera.current, "only the client's own camera")
 	check(theirs.body.visible, "the host's body is visible to the client")
 	check(not _flat_near(mine.position, theirs.position), "different spawn points")
+	var alpha: Node = client.get_node("Systems/Alpha")
+	await _until(func() -> bool: return alpha.applied > 0)
+	check_eq(alpha.data, {"sealed": [2, 5]}, "the joiner got the host's snapshot")
+
+	# State is the host's to set; the client sees it.
+	var host_copy: Player = host.players.get_node(str(id))
+	host_copy.state = Player.State.DOWN
+	host_copy.salt_charges = 3
+	await _until(func() -> bool: return mine.state == Player.State.DOWN and mine.salt_charges == 3)
+	check_eq(mine.state, Player.State.DOWN, "state synced from the host")
+	check_eq(mine.salt_charges, 3, "salt charges synced from the host")
 
 	# The client moves and lights up; the host sees it.
 	var target := mine.position + Vector3(0.4, 0, 0)

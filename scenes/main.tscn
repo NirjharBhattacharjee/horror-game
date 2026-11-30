@@ -11,6 +11,8 @@ config = ExtResource("2_config")
 
 [node name="Players" type="Node3D" parent="."]
 
+[node name="Systems" type="Node" parent="."]
+
 [node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
 spawn_path = NodePath("../Players")
 
@@ -32,7 +34,7 @@ offset_top = -40.0
 offset_right = 616.0
 offset_bottom = -16.0
 grow_vertical = 0
-text = "Esc: menu   F: flashlight   F11: fullscreen"
+text = "E: use   F: flashlight   Esc: menu   F11: fullscreen"
 
 [node name="Menu" type="ColorRect" parent="UI"]
 anchors_preset = 15
