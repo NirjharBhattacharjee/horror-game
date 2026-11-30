@@ -46,6 +46,8 @@ const SFX := "res://scripts/audio/sfx.gd"
 const HANDLE_LAYER := 2
 ## The player capsule's height, for pinning the body under a ceiling.
 const BODY_HEIGHT := 1.8
+## Scream takes, used when their cue exists; `scream_low` plays under each.
+const SCREAMS: Array[StringName] = [&"scream", &"scream_2", &"scream_3"]
 ## A second fling ray this high, under window sills.
 const KNEE_HEIGHT := 0.3
 ## What a refused name says on the speaker's screen.
@@ -84,8 +86,8 @@ var rng := RandomNumberGenerator.new()
 
 var _main: Node
 var _sfx: GDScript
-var _scream: Node
-var _scream_low := false
+## The two looping scream layers on the victim, while one is possessed.
+var _screams: Array[Node] = []
 var _rise_left := 0.0
 var _speak_held := 0.0
 var _refusal_left := 0.0
@@ -264,22 +266,29 @@ func _attach_handles(players: Node) -> void:
 		player.ray.add_exception(handle)
 
 
-## The scream runs for the whole possession: a new take as each one ends.
+## The scream runs for the whole possession: a take and its low copy, both
+## looping, started together on the victim. A take is picked from the cues that exist.
 func _keep_screaming() -> void:
-	if victim_id == 0 or _sfx == null or is_instance_valid(_scream):
+	if victim_id == 0 or _sfx == null or not _screams.is_empty():
 		return
 	var victim := _player(victim_id)
 	if victim == null:
 		return
-	var cue := &"scream_low" if _scream_low else &"scream"
-	_scream = _sfx.play_3d(victim, cue, victim.head.global_position)
-	_scream_low = not _scream_low
+	var takes := SCREAMS.filter(func(cue: StringName) -> bool: return _sfx.CUES.has(cue))
+	if takes.is_empty():
+		return
+	var at := victim.head.global_position
+	for cue: StringName in [takes[rng.randi_range(0, takes.size() - 1)], &"scream_low"]:
+		var layer: Node = _sfx.play_3d(victim, cue, at)
+		if layer:
+			_screams.append(layer)
 
 
 func _stop_scream() -> void:
-	if is_instance_valid(_scream):
-		_scream.queue_free()
-	_scream = null
+	for layer in _screams:
+		if is_instance_valid(layer):
+			layer.queue_free()
+	_screams.clear()
 
 
 func _on_flung() -> void:

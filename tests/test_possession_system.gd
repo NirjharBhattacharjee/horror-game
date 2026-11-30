@@ -23,6 +23,23 @@ func test_start_lifts_the_victim_and_only_one_runs() -> void:
 	await _teardown()
 
 
+func test_the_scream_and_its_low_copy_play_together() -> void:
+	await _setup(true)
+	system.start(1)
+	system._process(0.1)
+	check_eq(system._screams.size(), 2, "two layers")
+	var low: Array = system._screams.filter(
+		func(layer: Node) -> bool: return layer.stream.resource_path.ends_with("scream_low.wav")
+	)
+	check_eq(low.size(), 1, "one is the low copy")
+	var layers: Array = system._screams.duplicate()
+	system.possession.salt()
+	check(system._screams.is_empty(), "stopped when it ends")
+	await tree.process_frame
+	check(layers.all(func(layer: Variant) -> bool: return not is_instance_valid(layer)), "freed")
+	await _teardown()
+
+
 func test_drag_free() -> void:
 	await _setup(true)
 	system.start(1)
