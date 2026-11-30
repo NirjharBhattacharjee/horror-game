@@ -1,5 +1,5 @@
 ## Host and client as two Main scenes in one process, each with its own
-## SceneMultiplayer, talking ENet over loopback.
+## SceneMultiplayer and 3D world, talking ENet over loopback.
 extends TestCase
 
 const PORT := 17777
@@ -18,21 +18,27 @@ func test_solo_spawns_one_local_player_on_a_spawn_point() -> void:
 	var player: Node3D = main.players.get_node("1")
 	check(player.camera.current, "the local camera is current")
 	check(not player.body.visible, "the local body is hidden from its own camera")
-	var spawn: Node3D = main.world.get_child(0).get_node("Spawn1")
-	# Gravity may settle it onto the floor, so compare across the floor only.
-	var off := player.position - spawn.position
-	check(Vector2(off.x, off.z).length() < 0.01, "spawned at Spawn1: %s" % player.position)
+	var spawn: Node3D = main._spawn_points()[0]
+	check(_flat_near(player.global_position, spawn.global_position), "at the first spawn point")
 	main.show_menu("bye")
 	check(main.menu.visible and main.message.text == "bye", "back at the menu with the message")
 	await tree.process_frame
 	check_eq(main.players.get_child_count(), 0, "players removed")
 	check_eq(main.world.get_child_count(), 0, "world removed")
-	main.free()
+	main.get_parent().free()
 
 
 func test_lan_ipv4s_keeps_only_addresses_to_share() -> void:
 	var got := preload("res://scripts/main.gd").lan_ipv4s(
-		["127.0.0.1", "::1", "fe80::1", "169.254.3.4", "192.168.1.20", "100.101.102.103"]
+		[
+			"127.0.0.1",
+			"::1",
+			"fe80::1",
+			"::ffff:192.168.1.9",
+			"169.254.3.4",
+			"192.168.1.20",
+			"100.101.102.103"
+		]
 	)
 	check_eq(got, PackedStringArray(["192.168.1.20", "100.101.102.103"]), "shareable IPs")
 
@@ -56,17 +62,17 @@ func test_host_and_client_connect_and_sync() -> void:
 		return
 	check(mine.camera.current and not theirs.camera.current, "only the client's own camera")
 	check(theirs.body.visible, "the host's body is visible to the client")
-	check(not mine.position.is_equal_approx(theirs.position), "different spawn points")
+	check(not _flat_near(mine.position, theirs.position), "different spawn points")
 
 	# The client moves and lights up; the host sees it.
-	mine.position = Vector3(3, 0, 2)
+	var target := mine.position + Vector3(0.4, 0, 0)
+	mine.position = target
 	mine.flashlight.visible = true
 	var on_host: Node3D = host.players.get_node(str(id))
 	await _until(
-		func() -> bool:
-			return on_host.position.is_equal_approx(Vector3(3, 0, 2)) and on_host.flashlight.visible
+		func() -> bool: return _flat_near(on_host.position, target) and on_host.flashlight.visible
 	)
-	check(on_host.position.is_equal_approx(Vector3(3, 0, 2)), "position synced to the host")
+	check(_flat_near(on_host.position, target), "position synced to the host")
 	check(on_host.flashlight.visible, "flashlight synced to the host")
 
 	# The host leaves: the client lands on the menu with a message.
@@ -86,18 +92,26 @@ func test_third_player_sees_everyone_and_leaving_despawns() -> void:
 	host.host(PORT + 1)
 	client.join("127.0.0.1", PORT + 1)
 	await _until(func() -> bool: return _count(client) == 2)
+	var lit: Node3D = client.players.get_node(str(client.multiplayer.get_unique_id()))
+	lit.flashlight.visible = true
 	late.join("127.0.0.1", PORT + 1)
 	await _until(
 		func() -> bool: return _count(host) == 3 and _count(client) == 3 and _count(late) == 3
 	)
 	check_eq([_count(host), _count(client), _count(late)], [3, 3, 3], "everyone sees 3 players")
+	var lit_on_late: Node3D = late.players.get_node_or_null(str(lit.name))
+	await _until(func() -> bool: return lit_on_late != null and lit_on_late.flashlight.visible)
+	check(
+		lit_on_late != null and lit_on_late.flashlight.visible,
+		"a late joiner sees a lit flashlight"
+	)
 	client.show_menu("")
 	await _until(func() -> bool: return _count(host) == 2 and _count(late) == 2)
 	check_eq([_count(host), _count(late)], [2, 2], "the leaver is gone for the rest")
 	check(host.playing and late.playing, "the others keep playing")
 	late.show_menu("")
 	await tree.process_frame
-	late.free()
+	late.get_parent().free()
 	await _free()
 
 
@@ -105,14 +119,29 @@ func test_failed_join_returns_to_menu() -> void:
 	client = _add_main("Client")
 	check_eq(client.join("  ", PORT), ERR_INVALID_PARAMETER, "empty IP refused")
 	check(client.message.text != "", "empty IP explained")
-	client.free()
+	# Nobody hosts on PORT + 2: the join gives up after join_timeout.
+	check_eq(client.join("127.0.0.1", PORT + 2), OK, "join starts")
+	client._process(client.config.join_timeout - 0.1)
+	check(client.message.text.begins_with("Connecting"), "still trying just before the timeout")
+	client._process(0.2)
+	check(
+		client.message.text.begins_with("Couldn't reach 127.0.0.1:%d" % (PORT + 2)),
+		client.message.text
+	)
+	check(client.multiplayer.multiplayer_peer is OfflineMultiplayerPeer, "the peer is closed")
+	client.get_parent().free()
 
 
 func _add_main(name: String) -> Node:
 	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	main.name = name
-	tree.set_multiplayer(SceneMultiplayer.new(), "/root/" + name)
-	tree.root.add_child(main)
+	# Its own 3D world, so each peer's physics is separate as on two machines.
+	var view := SubViewport.new()
+	view.own_world_3d = true
+	view.name = name + "View"
+	tree.set_multiplayer(SceneMultiplayer.new(), "/root/%s/%s" % [view.name, name])
+	view.add_child(main)
+	tree.root.add_child(view)
 	return main
 
 
@@ -122,6 +151,11 @@ func _count(main: Node) -> int:
 		if not child.is_queued_for_deletion():
 			live += 1
 	return live
+
+
+## Same spot across the floor; gravity may settle y.
+func _flat_near(a: Vector3, b: Vector3) -> bool:
+	return Vector2(a.x - b.x, a.z - b.z).length() < 0.05
 
 
 func _until(done: Callable) -> void:
@@ -138,4 +172,4 @@ func _free() -> void:
 	await tree.process_frame
 	for main: Node in [client, host]:
 		if is_instance_valid(main):
-			main.free()
+			main.get_parent().free()

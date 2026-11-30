@@ -12,4 +12,5 @@ func test_bad_values_are_reported() -> void:
 	var config := GameConfig.new()
 	config.default_port = 0
 	config.max_players = 0
-	check_eq(config.validate().size(), 2, "both problems reported")
+	config.join_timeout = 0.0
+	check_eq(config.validate().size(), 3, "every problem reported")

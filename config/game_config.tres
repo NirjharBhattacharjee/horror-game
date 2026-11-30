@@ -6,3 +6,4 @@
 script = ExtResource("1")
 default_port = 7777
 max_players = 4
+join_timeout = 10.0

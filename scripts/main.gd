@@ -16,6 +16,10 @@ var playing := false
 ## The host's IPv4 addresses, shown so friends know what to type.
 var host_addresses := PackedStringArray()
 
+## "ip:port" of the last join, and seconds left before giving up on it.
+var _joining := ""
+var _join_left := 0.0
+
 @onready var world: Node3D = $World
 @onready var players: Node3D = $Players
 @onready var spawner: MultiplayerSpawner = $PlayerSpawner
@@ -53,12 +57,7 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_start)
-	multiplayer.connection_failed.connect(
-		func() -> void:
-			show_menu(
-				"Could not reach the host. Check the IP, that they are hosting, and the port."
-			)
-	)
+	multiplayer.connection_failed.connect(func() -> void: show_menu(_unreachable()))
 	multiplayer.server_disconnected.connect(
 		func() -> void: show_menu("The host left or the connection dropped.")
 	)
@@ -69,9 +68,10 @@ func _ready() -> void:
 static func lan_ipv4s(addresses: PackedStringArray) -> PackedStringArray:
 	var out := PackedStringArray()
 	for ip in addresses:
-		if ip.is_valid_ip_address() and ip.contains(".") and not ip.begins_with("127."):
-			if not ip.begins_with("169.254."):
-				out.append(ip)
+		if ip.contains(":") or not ip.is_valid_ip_address():
+			continue
+		if not ip.begins_with("127.") and not ip.begins_with("169.254."):
+			out.append(ip)
 	return out
 
 
@@ -104,7 +104,9 @@ func join(ip: String, on_port: int) -> Error:
 		show_menu("Could not join %s:%d (%s)." % [ip, on_port, error_string(err)])
 		return err
 	multiplayer.multiplayer_peer = peer
-	message.text = "Connecting to %s:%d..." % [ip, on_port]
+	_joining = "%s:%d" % [ip, on_port]
+	_join_left = config.join_timeout
+	message.text = "Connecting to %s..." % _joining
 	return OK
 
 
@@ -118,6 +120,7 @@ func solo() -> void:
 func show_menu(text: String) -> void:
 	_close_peer()
 	playing = false
+	_join_left = 0.0
 	host_addresses = PackedStringArray()
 	for child in world.get_children() + players.get_children():
 		child.queue_free()
@@ -170,7 +173,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _join_left > 0.0:
+		_join_left -= delta
+		if _join_left <= 0.0:
+			show_menu(_unreachable())
 	if not playing:
 		return
 	var count := "Players %d/%d" % [players.get_child_count(), config.max_players]
@@ -183,7 +190,12 @@ func _process(_delta: float) -> void:
 		)
 
 
+func _unreachable() -> String:
+	return "Couldn't reach %s. Check the IP, that they are hosting, and the port." % _joining
+
+
 func _start() -> void:
+	_join_left = 0.0
 	playing = true
 	menu.visible = false
 	info.visible = true
@@ -194,15 +206,31 @@ func _start() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## Server only: spawns peer `id`'s player on every peer, at the next spawn point.
+## Server only: spawns peer `id`'s player on every peer, at the first spawn
+## point nobody stands on (the first one if all are taken).
 func _add_player(id: int) -> void:
-	var points := get_tree().get_nodes_in_group(&"spawn").filter(
-		func(node: Node) -> bool: return world.is_ancestor_of(node)
-	)
 	var at := Vector3.UP
+	var points := _spawn_points()
 	if not points.is_empty():
-		at = (points[players.get_child_count() % points.size()] as Node3D).global_position
+		at = points[0].global_position
+	for point in points:
+		var free := true
+		for player: Node3D in players.get_children():
+			if not player.is_queued_for_deletion():
+				free = free and player.global_position.distance_to(point.global_position) > 0.5
+		if free:
+			at = point.global_position
+			break
 	spawner.spawn([id, at])
+
+
+## The world's nodes in group `spawn`, in tree order.
+func _spawn_points() -> Array[Node3D]:
+	var points: Array[Node3D] = []
+	for node in get_tree().get_nodes_in_group(&"spawn"):
+		if world.is_ancestor_of(node):
+			points.append(node)
+	return points
 
 
 func _spawn_player(data: Array) -> Node:

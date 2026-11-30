@@ -16,6 +16,8 @@ BOND, a co-op horror game; work in progress.
 3. One player picks **Host**. Their screen shows their IP address and UDP port 7777.
 4. The other player picks **Join** and types that IP address in.
 
+Before each session, both players run `git pull` in the repo folder: host and joiner need the same version.
+
 Where you play from decides which IP to use:
 
 - **Same Wi-Fi:** the host's local IP (it starts with `192.168.`, `10.` or `172.16.` to `172.31.`) works as it is.
