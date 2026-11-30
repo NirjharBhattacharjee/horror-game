@@ -23,20 +23,26 @@ func test_start_lifts_the_victim_and_only_one_runs() -> void:
 	await _teardown()
 
 
-func test_the_scream_and_its_low_copy_play_together() -> void:
+func test_scream_takes_follow_each_other_over_the_low_loop() -> void:
 	await _setup(true)
 	system.start(1)
 	system._process(0.1)
-	check_eq(system._screams.size(), 2, "two layers")
-	var low: Array = system._screams.filter(
-		func(layer: Node) -> bool: return layer.stream.resource_path.ends_with("scream_low.wav")
-	)
-	check_eq(low.size(), 1, "one is the low copy")
-	var layers: Array = system._screams.duplicate()
+	var low: Node = system._low
+	check(low != null and low.stream.resource_path.ends_with("scream_low.wav"), "the low loop")
+	var take: Node = system._take
+	check(take != null and take.name.begins_with("scream"), "a take over it")
+	for i in 5:
+		var before: String = system._take.stream.resource_path
+		system._take.finished.emit()
+		system._process(0.1)
+		check(system._take != take, "a new take when one ends")
+		check(system._take.stream.resource_path != before, "never the same take twice running")
+		take = system._take
+	check_eq(system._low, low, "the low loop keeps going")
 	system.possession.salt()
-	check(system._screams.is_empty(), "stopped when it ends")
+	check(system._take == null and system._low == null, "stopped when it ends")
 	await tree.process_frame
-	check(layers.all(func(layer: Variant) -> bool: return not is_instance_valid(layer)), "freed")
+	check(not is_instance_valid(low) and not is_instance_valid(take), "freed")
 	await _teardown()
 
 

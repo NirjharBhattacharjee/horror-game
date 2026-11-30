@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://bo8quialrbf3o"
-path="res://.godot/imported/possum_3.wav-2a8178aee0944e505767293f066948e9.sample"
+uid="uid://cgv2pgtgpng6m"
+path="res://.godot/imported/scream_1.wav-184e741489afe4a00d7eb6d449dec297.sample"
 
 [deps]
 
-source_file="res://assets/audio/world/possum_3.wav"
-dest_files=["res://.godot/imported/possum_3.wav-2a8178aee0944e505767293f066948e9.sample"]
+source_file="res://assets/audio/voice/scream_1.wav"
+dest_files=["res://.godot/imported/scream_1.wav-184e741489afe4a00d7eb6d449dec297.sample"]
 
 [params]
 

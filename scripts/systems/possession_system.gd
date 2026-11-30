@@ -46,8 +46,6 @@ const SFX := "res://scripts/audio/sfx.gd"
 const HANDLE_LAYER := 2
 ## The player capsule's height, for pinning the body under a ceiling.
 const BODY_HEIGHT := 1.8
-## Scream takes, used when their cue exists; `scream_low` plays under each.
-const SCREAMS: Array[StringName] = [&"scream", &"scream_2", &"scream_3"]
 ## A second fling ray this high, under window sills.
 const KNEE_HEIGHT := 0.3
 ## What a refused name says on the speaker's screen.
@@ -86,8 +84,10 @@ var rng := RandomNumberGenerator.new()
 
 var _main: Node
 var _sfx: GDScript
-## The two looping scream layers on the victim, while one is possessed.
-var _screams: Array[Node] = []
+## The scream on the victim while one is possessed: a take, and the looping low layer.
+var _take: Node
+var _low: Node
+var _last_take := -1
 var _rise_left := 0.0
 var _speak_held := 0.0
 var _refusal_left := 0.0
@@ -266,29 +266,35 @@ func _attach_handles(players: Node) -> void:
 		player.ray.add_exception(handle)
 
 
-## The scream runs for the whole possession: a take and its low copy, both
-## looping, started together on the victim. A take is picked from the cues that exist.
+## The scream runs for the whole possession: `scream_low` loops on the victim,
+## and over it one take after another, never the same take twice running.
 func _keep_screaming() -> void:
-	if victim_id == 0 or _sfx == null or not _screams.is_empty():
+	if victim_id == 0 or _sfx == null:
 		return
 	var victim := _player(victim_id)
 	if victim == null:
 		return
-	var takes := SCREAMS.filter(func(cue: StringName) -> bool: return _sfx.CUES.has(cue))
-	if takes.is_empty():
-		return
 	var at := victim.head.global_position
-	for cue: StringName in [takes[rng.randi_range(0, takes.size() - 1)], &"scream_low"]:
-		var layer: Node = _sfx.play_3d(victim, cue, at)
-		if layer:
-			_screams.append(layer)
+	if not is_instance_valid(_low):
+		_low = _sfx.play_3d(victim, &"scream_low", at)
+	if is_instance_valid(_take) and not _take.is_queued_for_deletion():
+		return
+	var count: int = _sfx.variants(&"scream")
+	if count == 0:
+		return
+	var pick := rng.randi_range(0, count - 1)
+	if count > 1 and _last_take >= 0:
+		pick = (_last_take + rng.randi_range(1, count - 1)) % count
+	_last_take = pick
+	_take = _sfx.play_3d(victim, &"scream", at, pick)
 
 
 func _stop_scream() -> void:
-	for layer in _screams:
+	for layer: Node in [_take, _low]:
 		if is_instance_valid(layer):
 			layer.queue_free()
-	_screams.clear()
+	_take = null
+	_low = null
 
 
 func _on_flung() -> void:
