@@ -7,6 +7,8 @@ extends Scare
 @export var near := 2.0
 
 var opened := false
+## Held open by the night 3 hatch: no scare plays and it never shuts by itself.
+var held := false
 
 @onready var hinge: Node3D = $Hinge
 
@@ -24,13 +26,21 @@ func place(markers: Array[Node3D]) -> void:
 
 
 func play(_target: Node3D) -> void:
+	if held:
+		return
 	opened = true
 	hinge.rotation.y = deg_to_rad(open_degrees)
 
 
 func reset() -> void:
 	opened = false
-	hinge.rotation.y = 0.0
+	hinge.rotation.y = deg_to_rad(open_degrees) if held else 0.0
+
+
+## Opened by the rite on night 3: stays open until `hold_open(false)`.
+func hold_open(on: bool) -> void:
+	held = on
+	reset()
 
 
 func _process(_delta: float) -> void:
