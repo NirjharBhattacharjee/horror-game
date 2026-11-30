@@ -224,8 +224,8 @@ def shed_roof():
     p = Piece("ShedRoof")
     w, d, waves = 3.4, 2.5, 24
     xs = [-w / 2.0 + w * i / (waves * 2) for i in range(waves * 2 + 1)]
-    for z0, z1 in ((-d / 2.0, d / 2.0),):
-        top = [(x, 0.25 - 0.2 * k + 0.02 * (i % 2), z) for i, x in enumerate(xs) for k, z in enumerate((z0, z1))]
+    zs = (-d / 2.0, d / 2.0)  # front edge high, back edge low
+    top = [(x, 0.25 - 0.2 * k + 0.02 * (i % 2), z) for i, x in enumerate(xs) for k, z in enumerate(zs)]
     n = len(xs)
     bottom = [(x, y - 0.01, z) for (x, y, z) in top]
     v = top + bottom
@@ -281,8 +281,6 @@ def main():
         mattress(),
         occupant(),
     ]
-    for i, obj in enumerate(pieces):  # spread out, so a render of the kit is readable
-        obj.location.x += 0.0 * i
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_apply=True)
     verts = sum(len(o.data.vertices) for o in pieces)
