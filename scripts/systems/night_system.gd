@@ -94,6 +94,7 @@ func spawn_props(root: Node) -> void:
 	_flash.visible = false
 	_flash.light_energy = flash_energy
 	_flash.omni_range = flash_range
+	_flash.shadow_enabled = true
 	_props.add_child(_flash)
 	for marker: Node3D in _markers(root, &"cabinet_spot"):
 		var cabinet := _place(CABINET, "Cabinet%d" % _cabinets.size(), marker, true)
@@ -124,6 +125,9 @@ func start_night(number: int) -> void:
 		player.state = Player.State.FREE
 		player.salt_charges = 0
 		player.candles = 0
+	var possession := get_node_or_null("../Possession")
+	if possession and possession.has_method("cancel"):
+		possession.cancel()
 	_begin_night.rpc(snapshot())
 
 
@@ -255,10 +259,13 @@ func _tick_host(delta: float) -> void:
 	var standing := 0
 	var in_entrance := 0
 	for player in players:
-		if player.state == Player.State.FREE:
-			standing += 1
-			if _main.graph.room_at(player.global_position) == "entrance":
-				in_entrance += 1
+		if player.state != Player.State.DOWN:
+			standing += 1  # a possessed player is still on their feet
+		if (
+			player.state == Player.State.FREE
+			and _main.graph.room_at(player.global_position) == "entrance"
+		):
+			in_entrance += 1
 	var before := night.state
 	night.tick(delta, standing, in_entrance)
 	if night.state == before:
@@ -366,6 +373,7 @@ func _begin_night(data: Dictionary) -> void:
 		return
 	var ids: Array = _players().map(func(p: Player) -> int: return p.peer_id())
 	ids.sort()
+	me.set_controlled(false)
 	me.global_position = spawns[ids.find(me.peer_id()) % spawns.size()].global_position
 	me.velocity = Vector3.ZERO
 

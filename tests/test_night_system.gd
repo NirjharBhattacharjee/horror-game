@@ -2,6 +2,8 @@
 ## interactables with time moved by hand.
 extends TestCase
 
+const NIGHT := preload("res://scenes/systems/night.tscn")
+
 var main: Node
 var system: Node
 var player: Player
@@ -42,7 +44,7 @@ func test_props_at_every_marker() -> void:
 func test_no_markers_spawns_nothing_and_still_runs() -> void:
 	var bare := Node3D.new()
 	tree.root.add_child(bare)
-	var lone: Node = (load("res://scenes/systems/night.tscn") as PackedScene).instantiate()
+	var lone: Node = NIGHT.instantiate()
 	tree.root.add_child(lone)
 	lone.spawn_props(bare)
 	check_eq(lone._cabinets.size() + lone._lines.size(), 0, "nothing spawned")
@@ -140,6 +142,10 @@ func test_losing_restarts_the_night() -> void:
 	cabinet.interact(player)
 	cabinet.interact_hold(player, config.seal_time)
 	player.salt_charges = 2
+	player.state = Player.State.POSSESSED
+	system._process(0.1)
+	check_eq(system.night.objectives[0].done, 1, "a possessed player still stands")
+	player.set_controlled(true)
 	player.state = Player.State.DOWN
 	player.global_position += Vector3(0, 0, 3)
 	system._process(0.1)
@@ -148,7 +154,31 @@ func test_losing_restarts_the_night() -> void:
 	check(not cabinet.sealed, "the cabinet is open again")
 	check_eq(player.state, Player.State.FREE, "the player stands")
 	check_eq(player.salt_charges, 0, "and has no salt")
+	check(not player.controlled, "and moves again")
 	check_eq(main.graph.room_at(player.global_position), "living", "back at a spawn point")
+	_teardown()
+
+
+func test_late_joiner_snapshot() -> void:
+	await _setup()
+	var cabinets: Array = system._cabinets.values()
+	system.seal(cabinets[0])
+	system.seal(cabinets[1])
+	var line: Node3D = system._lines.values()[0]
+	system.lay_salt(line)
+	var late: Node = NIGHT.instantiate()
+	tree.root.add_child(late)
+	late.config = config
+	late.spawn_props(main.world)
+	late.apply_snapshot(system.snapshot())
+	var sealed: Array = late._cabinets.values().filter(func(c: Node) -> bool: return c.sealed)
+	check_eq(sealed.size(), 2, "two cabinets sealed")
+	check(late._cabinets[String(cabinets[0].name)].sealed, "the right ones")
+	check(late._lines[line.doorway].laid, "the line is laid")
+	check_eq(late._lines.values().filter(func(l: Node) -> bool: return l.laid).size(), 1, "only it")
+	var done: Array = late.night.objectives.map(func(o: Dictionary) -> int: return o.done)
+	check_eq(done, [2, 1, 0], "counts carried over")
+	late.free()
 	_teardown()
 
 

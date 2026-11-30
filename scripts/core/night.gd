@@ -51,7 +51,7 @@ func progress(id: String, amount: int) -> void:
 	_update_state()
 
 
-## `standing`: players who are free; `in_entrance`: how many of them stand in the entrance.
+## `standing`: players not down; `in_entrance`: how many free players stand in the entrance.
 func tick(delta: float, standing: int, in_entrance: int) -> void:
 	if finished():
 		return
