@@ -7,9 +7,14 @@
 ## `Systems`, sorted by file name, and the menu frees them. Systems find each
 ## other as siblings (`get_node_or_null("../Night")`). A joiner asks the host for
 ## each system's `snapshot()` and passes it to that system's `apply_snapshot`.
+## Before either side counts as connected, host and joiner swap `version` (the
+## git commit, or the project version without .git) and a mismatch is refused.
+## An "unknown" id on either side cannot be checked, so it plays, with a warning.
 extends Node
 
 const SYSTEMS_DIR := "res://scenes/systems"
+## What `build_id` returns when it finds neither git nor a project version.
+const UNKNOWN_VERSION := "unknown"
 
 const HOUSE := "res://scenes/house.tscn"
 const FLAT := "res://scenes/flat.tscn"
@@ -21,6 +26,11 @@ const PLAYER := preload("res://scenes/player.tscn")
 var playing := false
 ## The host's IPv4 addresses, shown so friends know what to type.
 var host_addresses := PackedStringArray()
+
+## This build's id, swapped with every peer on connect: only equal ids play together.
+var version := build_id("res://")
+## Shown under the player count when a peer's version could not be checked.
+var version_warning := ""
 
 ## The house's rooms and doorways, built in `_start()`. Empty on the flat floor.
 var graph := HouseGraph.new()
@@ -66,6 +76,12 @@ func _ready() -> void:
 	fullscreen_button.pressed.connect(toggle_fullscreen)
 	pause_box.get_node("Leave").pressed.connect(show_menu.bind(""))
 	pause_box.get_node("Quit").pressed.connect(quit)
+	var api := multiplayer as SceneMultiplayer
+	api.auth_callback = _on_auth
+	api.auth_timeout = config.join_timeout
+	api.peer_authenticating.connect(
+		func(id: int) -> void: api.send_auth(id, version.to_utf8_buffer())
+	)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_start)
@@ -85,6 +101,32 @@ static func lan_ipv4s(addresses: PackedStringArray) -> PackedStringArray:
 		if not ip.begins_with("127.") and not ip.begins_with("169.254."):
 			out.append(ip)
 	return out
+
+
+## The short commit of the git checkout at `root` (detached, a ref file, packed-refs,
+## or a worktree's `.git` file), else the project version, else "unknown".
+static func build_id(root: String) -> String:
+	var git := root.path_join(".git")
+	if FileAccess.file_exists(git):
+		git = FileAccess.get_file_as_string(git).trim_prefix("gitdir:").strip_edges()
+		if git.is_relative_path():
+			git = root.path_join(git)
+	var common := git
+	if FileAccess.file_exists(git.path_join("commondir")):
+		var rel := FileAccess.get_file_as_string(git.path_join("commondir")).strip_edges()
+		common = git.path_join(rel).simplify_path()
+	var sha := FileAccess.get_file_as_string(git.path_join("HEAD")).strip_edges()
+	if sha.begins_with("ref:"):
+		var ref := sha.trim_prefix("ref:").strip_edges()
+		sha = FileAccess.get_file_as_string(common.path_join(ref)).strip_edges()
+		for line in FileAccess.get_file_as_string(common.path_join("packed-refs")).split("\n"):
+			line = line.strip_edges()
+			if sha.is_empty() and line.ends_with(" " + ref):
+				sha = line.get_slice(" ", 0)
+	if sha.length() >= 7 and sha.is_valid_hex_number():
+		return sha.left(7)
+	var fallback := str(ProjectSettings.get_setting("application/config/version", ""))
+	return fallback if fallback else UNKNOWN_VERSION
 
 
 ## The scene files among `files`, sorted. Exported builds list "x.tscn.remap".
@@ -155,6 +197,7 @@ func show_menu(text: String) -> void:
 	playing = false
 	_join_left = 0.0
 	host_addresses = PackedStringArray()
+	version_warning = ""
 	for child in world.get_children() + players.get_children():
 		child.queue_free()
 	# Out of the tree now, so a game started this frame reuses the names, and no
@@ -227,6 +270,8 @@ func _process(delta: float) -> void:
 			"Hosting. Friends join: %s  port %d\n%s"
 			% [", ".join(host_addresses), int(port.value), count]
 		)
+	if version_warning:
+		info.text += "\n" + version_warning
 
 
 func _unreachable() -> String:
@@ -282,6 +327,27 @@ func _spawn_player(data: Array) -> Node:
 	player.name = str(data[0])
 	player.position = data[1]
 	return player
+
+
+## Both sides: peer `id` sent its version. Equal, or "unknown" on either side,
+## finishes our half of the handshake; otherwise the host leaves the peer pending
+## (SceneMultiplayer drops it after auth_timeout, or when the joiner hangs up) and
+## the joiner hangs up.
+func _on_auth(id: int, data: PackedByteArray) -> void:
+	var theirs := data.get_string_from_utf8()
+	var unchecked := UNKNOWN_VERSION in [theirs, version]
+	if unchecked and theirs != version:
+		push_warning("Peer %d runs version %s, we run %s: not checked" % [id, theirs, version])
+		version_warning = "Can't check versions (no git); if things break, both re-download or clone"
+	if theirs == version or unchecked:
+		(multiplayer as SceneMultiplayer).complete_auth(id)
+	elif not multiplayer.is_server():
+		show_menu(
+			(
+				"Host runs a different version (host %s, you %s). Both run git pull."
+				% [theirs, version]
+			)
+		)
 
 
 func _on_peer_connected(id: int) -> void:
