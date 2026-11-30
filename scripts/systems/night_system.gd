@@ -530,6 +530,9 @@ func _refresh() -> void:
 		_lines[doorway].set_laid(_salted.has(doorway))
 	for candle_name: String in _candles:
 		_candles[candle_name].set_lit(lit.has(candle_name))
+		# Not hittable before the ring is poured: the middle spot's box stands on
+		# the host's sight line from the room to the ring's centre.
+		_candles[candle_name].collision_layer = 1 if unlocked("candles") else 0
 	if _ring:
 		_ring.set_laid(night != null and night.done("ring"))
 	if _hatch:

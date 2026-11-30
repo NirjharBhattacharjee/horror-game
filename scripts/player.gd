@@ -134,9 +134,13 @@ func handle_request(sender: int, target: Interactable) -> String:
 
 
 ## Whether nothing but players stands between this head and the middle of `target`.
+## Only the world's layer 1 and the target's own: other players' Rescue handles
+## sit on layer 2.
 func _can_see(target: Interactable) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(
-		head.global_position, target.global_position + Vector3(0, target.size.y / 2, 0)
+		head.global_position,
+		target.global_position + Vector3(0, target.size.y / 2, 0),
+		1 | target.collision_layer
 	)
 	var players: Array[RID] = []
 	for node in get_parent().get_children():
