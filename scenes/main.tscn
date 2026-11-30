@@ -65,6 +65,10 @@ modulate = Color(1, 0.75, 0.6, 1)
 horizontal_alignment = 1
 autowrap_mode = 3
 
+[node name="Name" type="LineEdit" parent="UI/Menu/Center/Box"]
+custom_minimum_size = Vector2(0, 40)
+placeholder_text = "Your name"
+
 [node name="Host" type="Button" parent="UI/Menu/Center/Box"]
 custom_minimum_size = Vector2(0, 40)
 text = "Host"
@@ -131,3 +135,28 @@ text = "Quit to menu"
 [node name="Quit" type="Button" parent="UI/Pause/Center/Box"]
 custom_minimum_size = Vector2(0, 40)
 text = "Quit game"
+
+[node name="Lobby" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -276.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 136.0
+grow_horizontal = 0
+
+[node name="Box" type="VBoxContainer" parent="UI/Lobby"]
+theme_override_constants/separation = 8
+
+[node name="List" type="Label" parent="UI/Lobby/Box"]
+autowrap_mode = 3
+
+[node name="Start" type="Button" parent="UI/Lobby/Box"]
+custom_minimum_size = Vector2(0, 40)
+text = "Start night"
+
+[node name="Hint" type="Label" parent="UI/Lobby/Box"]
+modulate = Color(1, 1, 1, 0.6)
+text = "Esc frees the mouse"

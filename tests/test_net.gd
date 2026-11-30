@@ -29,6 +29,73 @@ func test_solo_spawns_one_local_player_on_a_spawn_point() -> void:
 	main.get_parent().free()
 
 
+func test_solo_skips_the_lobby() -> void:
+	var main := _add_main("Solo")
+	main.solo()
+	await tree.process_frame
+	await tree.process_frame
+	check(not main.lobby and not main.lobby_panel.visible, "no lobby")
+	check(main.get_node("Systems/Night").night != null, "night 1 started")
+	check_eq(main.players.get_node("1").player_name, "Player 1", "default name")
+	main.show_menu("")
+	await tree.process_frame
+	main.get_parent().free()
+
+
+func test_clean_name() -> void:
+	check_eq(MAIN.clean_name("  Ann\n\t ", "x"), "Ann", "trimmed, controls dropped")
+	check_eq(MAIN.clean_name("abcdefghijklmnopqrstu", "x"), "abcdefghijklmnop", "cut to 16")
+	check_eq(MAIN.clean_name(" \u0007 ", "Player 2"), "Player 2", "empty: the fallback")
+
+
+func test_lobby_waits_for_start_and_names_reach_a_late_joiner() -> void:
+	host = _add_main("Host")
+	client = _add_main("Client")
+	var late := _add_main("Late")
+	host.name_edit.text = "Ann"
+	client.name_edit.text = "  Bo\n"
+	late.name_edit.text = ""
+	host.host(PORT + 5)
+	client.join("127.0.0.1", PORT + 5)
+	await _until(func() -> bool: return _count(client) == 2 and client.lobby)
+	var night: Node = host.get_node("Systems/Night")
+	var client_night: Node = client.get_node("Systems/Night")
+	for i in 5:
+		await tree.process_frame
+	check(host.lobby and client.lobby, "both in the lobby")
+	check(night.night == null and client_night.night == null, "no night yet")
+	check(host.start_button.visible and not client.start_button.visible, "only the host can start")
+	var id := str(client.multiplayer.get_unique_id())
+	check_eq(host.players.get_node(id).player_name, "Bo", "the host has the joiner's clean name")
+	check_eq(client.players.get_node("1").player_name, "Ann", "the joiner has the host's name")
+	check(
+		client.lobby_list.text.contains("Ann") and client.lobby_list.text.contains("Bo"), "listed"
+	)
+
+	client.start_night()
+	await tree.process_frame
+	check(host.lobby, "a client can't start the night")
+	host.start_night()
+	await _until(func() -> bool: return client_night.night != null and not client.lobby)
+	check(not host.lobby and not client.lobby, "lobby over everywhere")
+	check_eq(night.night.number, 1, "night 1 on the host")
+	check(client_night.night != null, "night 1 on the client")
+
+	late.join("127.0.0.1", PORT + 5)
+	await _until(func() -> bool: return _count(late) == 3 and late.get_node("Systems/Night").night)
+	check(not late.lobby, "a late joiner skips the lobby")
+	check(late.get_node("Systems/Night").night != null, "and lands in the running night")
+	check_eq(late.players.get_node("1").player_name, "Ann", "late joiner sees the host's name")
+	check_eq(late.players.get_node(id).player_name, "Bo", "and the first joiner's")
+	var mine: Player = late.players.get_node(str(late.multiplayer.get_unique_id()))
+	check_eq(mine.player_name, "Player 1", "an empty name gets the lowest unused default")
+	check_eq(late.players.get_node("1").name_label.text, "Ann", "the name floats over the head")
+	late.show_menu("")
+	await tree.process_frame
+	late.get_parent().free()
+	await _free()
+
+
 func test_lan_ipv4s_keeps_only_addresses_to_share() -> void:
 	var got := MAIN.lan_ipv4s(
 		[

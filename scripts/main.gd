@@ -10,6 +10,10 @@
 ## Before either side counts as connected, host and joiner swap `version` (the
 ## git commit, or the project version without .git) and a mismatch is refused.
 ## An "unknown" id on either side cannot be checked, so it plays, with a warning.
+## The auth message also carries the player's name, which the host cleans and
+## puts in the player's spawn data, so late joiners get it too.
+## Hosting opens a lobby: everyone walks the house, the night waits (`lobby`),
+## and the host's Start night (`start_night`) begins it. Solo skips the lobby.
 extends Node
 
 const SYSTEMS_DIR := "res://scenes/systems"
@@ -19,11 +23,17 @@ const UNKNOWN_VERSION := "unknown"
 const HOUSE := "res://scenes/house.tscn"
 const FLAT := "res://scenes/flat.tscn"
 const PLAYER := preload("res://scenes/player.tscn")
+## Where the menu's name is kept between runs.
+const SETTINGS := "user://settings.cfg"
+## Longest name shown; the host cuts longer ones.
+const MAX_NAME := 16
 
 @export var config: GameConfig
 
 ## True from the start of a game (solo, hosting, or joined) until back at the menu.
 var playing := false
+## True while a hosted game waits for the host to start the night. Synced to clients.
+var lobby := false
 ## The host's IPv4 addresses, shown so friends know what to type.
 var host_addresses := PackedStringArray()
 
@@ -40,6 +50,8 @@ var systems: Array[Node] = []
 ## "ip:port" of the last join, and seconds left before giving up on it.
 var _joining := ""
 var _join_left := 0.0
+## Host: peer id -> the name it typed, from its auth message.
+var _names := {}
 
 @onready var world: Node3D = $World
 @onready var players: Node3D = $Players
@@ -52,6 +64,10 @@ var _join_left := 0.0
 @onready var pause_menu: Control = $UI/Pause
 @onready var fullscreen_button: Button = $UI/Pause/Center/Box/Fullscreen
 @onready var info: Label = $UI/Info
+@onready var name_edit: LineEdit = $UI/Menu/Center/Box/Name
+@onready var lobby_panel: Control = $UI/Lobby
+@onready var lobby_list: Label = $UI/Lobby/Box/List
+@onready var start_button: Button = $UI/Lobby/Box/Start
 
 
 func _enter_tree() -> void:
@@ -65,6 +81,15 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	spawner.spawn_function = _spawn_player
 	port.value = config.default_port
+	name_edit.max_length = MAX_NAME
+	var settings := ConfigFile.new()
+	settings.load(SETTINGS)
+	name_edit.text = settings.get_value("player", "name", "")
+	start_button.pressed.connect(
+		func() -> void:
+			start_night()
+			resume()
+	)
 	var box := $UI/Menu/Center/Box
 	box.get_node("Host").pressed.connect(func() -> void: host(int(port.value)))
 	box.get_node("Join").pressed.connect(func() -> void: join(address.text, int(port.value)))
@@ -80,7 +105,7 @@ func _ready() -> void:
 	api.auth_callback = _on_auth
 	api.auth_timeout = config.join_timeout
 	api.peer_authenticating.connect(
-		func(id: int) -> void: api.send_auth(id, version.to_utf8_buffer())
+		func(id: int) -> void: api.send_auth(id, (version + "\n" + name_edit.text).to_utf8_buffer())
 	)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -101,6 +126,16 @@ static func lan_ipv4s(addresses: PackedStringArray) -> PackedStringArray:
 		if not ip.begins_with("127.") and not ip.begins_with("169.254."):
 			out.append(ip)
 	return out
+
+
+## `text` without control characters, trimmed and cut to MAX_NAME; `fallback` if empty.
+static func clean_name(text: String, fallback: String) -> String:
+	var out := ""
+	for c in text:
+		if c.unicode_at(0) >= 32 and c.unicode_at(0) != 127:
+			out += c
+	out = out.strip_edges().left(MAX_NAME).strip_edges()
+	return out if out else fallback
 
 
 ## The short commit of the git checkout at `root` (detached, a ref file, packed-refs,
@@ -162,6 +197,7 @@ func host(on_port: int) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	host_addresses = lan_ipv4s(IP.get_local_addresses())
+	lobby = true
 	_start()
 	return OK
 
@@ -191,10 +227,18 @@ func solo() -> void:
 	_start()
 
 
+## Host: ends the lobby, so the Night system starts night 1. Does nothing elsewhere.
+func start_night() -> void:
+	if multiplayer.is_server() and lobby:
+		_set_lobby.rpc(false)
+
+
 ## Drops any game and connection and shows the main menu with `text`.
 func show_menu(text: String) -> void:
 	_close_peer()
 	playing = false
+	lobby = false
+	_names.clear()
 	_join_left = 0.0
 	host_addresses = PackedStringArray()
 	version_warning = ""
@@ -209,6 +253,7 @@ func show_menu(text: String) -> void:
 	menu.visible = true
 	pause_menu.visible = false
 	info.visible = false
+	lobby_panel.visible = false
 	message.text = text
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -272,6 +317,17 @@ func _process(delta: float) -> void:
 		)
 	if version_warning:
 		info.text += "\n" + version_warning
+	lobby_panel.visible = lobby
+	if lobby:
+		var names := PackedStringArray()
+		for player: Player in players.get_children():
+			if not player.is_queued_for_deletion():
+				names.append(player.player_name)
+		lobby_list.text = "Lobby\n" + "\n".join(names)
+		start_button.visible = multiplayer.is_server()
+		lobby_panel.get_node("Box/Hint").visible = start_button.visible
+		if not start_button.visible:
+			lobby_list.text += "\n\nWaiting for the host to start the night"
 
 
 func _unreachable() -> String:
@@ -280,6 +336,10 @@ func _unreachable() -> String:
 
 func _start() -> void:
 	_join_left = 0.0
+	var settings := ConfigFile.new()
+	settings.load(SETTINGS)
+	settings.set_value("player", "name", name_edit.text)
+	settings.save(SETTINGS)
 	playing = true
 	menu.visible = false
 	info.visible = true
@@ -289,6 +349,7 @@ func _start() -> void:
 	graph = HouseGraph.from_scene(level)
 	load_systems(SYSTEMS_DIR)
 	if multiplayer.is_server():
+		_names[1] = name_edit.text
 		_add_player(multiplayer.get_unique_id())
 	else:
 		_send_snapshots.rpc_id(1)
@@ -300,8 +361,15 @@ func _start() -> void:
 func _add_player(id: int) -> void:
 	var at := Vector3.UP
 	var points := _spawn_points()
+	var taken := PackedStringArray()
 	if not points.is_empty():
 		at = points[0].global_position
+	for player: Player in players.get_children():
+		if not player.is_queued_for_deletion():
+			taken.append(player.player_name)
+	var n := 1
+	while "Player %d" % n in taken:
+		n += 1
 	for point in points:
 		var free := true
 		for player: Node3D in players.get_children():
@@ -310,7 +378,7 @@ func _add_player(id: int) -> void:
 		if free:
 			at = point.global_position
 			break
-	spawner.spawn([id, at])
+	spawner.spawn([id, at, clean_name(_names.get(id, ""), "Player %d" % n)])
 
 
 ## The world's nodes in group `spawn`, in tree order.
@@ -326,15 +394,19 @@ func _spawn_player(data: Array) -> Node:
 	var player := PLAYER.instantiate()
 	player.name = str(data[0])
 	player.position = data[1]
+	player.player_name = data[2]
 	return player
 
 
-## Both sides: peer `id` sent its version. Equal, or "unknown" on either side,
-## finishes our half of the handshake; otherwise the host leaves the peer pending
-## (SceneMultiplayer drops it after auth_timeout, or when the joiner hangs up) and
-## the joiner hangs up.
+## Both sides: peer `id` sent its version and name (the host keeps the name).
+## Equal versions, or "unknown" on either side, finish our half of the handshake;
+## otherwise the host leaves the peer pending (SceneMultiplayer drops it after
+## auth_timeout, or when the joiner hangs up) and the joiner hangs up.
 func _on_auth(id: int, data: PackedByteArray) -> void:
-	var theirs := data.get_string_from_utf8()
+	var message_text := data.get_string_from_utf8()
+	var theirs := message_text.get_slice("\n", 0)
+	if multiplayer.is_server():
+		_names[id] = message_text.get_slice("\n", 1)
 	var unchecked := UNKNOWN_VERSION in [theirs, version]
 	if unchecked and theirs != version:
 		push_warning("Peer %d runs version %s, we run %s: not checked" % [id, theirs, version])
@@ -363,6 +435,12 @@ func _send_snapshots() -> void:
 	var id := multiplayer.get_remote_sender_id()
 	for system in systems:
 		_apply_snapshot.rpc_id(id, system.name, system.snapshot())
+	_set_lobby.rpc_id(id, lobby)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_lobby(on: bool) -> void:
+	lobby = on
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -374,6 +452,7 @@ func _apply_snapshot(system: StringName, data: Dictionary) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
 	if multiplayer.is_server():
+		_names.erase(id)
 		var player := players.get_node_or_null(str(id))
 		if player:
 			player.queue_free()

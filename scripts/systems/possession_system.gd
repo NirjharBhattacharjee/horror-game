@@ -27,12 +27,12 @@ class Rescue:
 
 	func prompt_text(player: Node) -> String:
 		if victim.state == Player.State.DOWN:
-			return "Hold E: revive"
+			return "Hold E: revive %s" % victim.player_name
 		if victim.state != Player.State.POSSESSED:
 			return ""
 		if player.salt_charges > 0:
-			return "E: throw salt (%d left)" % player.salt_charges
-		return "Hold E: drag them down"
+			return "E: throw salt at %s (%d left)" % [victim.player_name, player.salt_charges]
+		return "Hold E: drag %s down" % victim.player_name
 
 	func use(player: Node) -> void:
 		system.rescue(player, victim)
