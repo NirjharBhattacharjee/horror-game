@@ -148,6 +148,22 @@ func test_a_new_night_restarts_the_occupant() -> void:
 	await _teardown()
 
 
+func test_nothing_happens_once_the_night_is_finished() -> void:
+	await _setup()
+	system._process(0.1)
+	system.scare_played.connect(func(id: String) -> void: played.append(id))
+	main.get_node("Systems/Night").night.state = Night.State.WON
+	var occupant: Occupant = system.occupant
+	var state := occupant.state
+	for i in 60:
+		system._process(1.0)
+	system._on_world_event("photo", player.global_position)
+	check_eq(played, [], "no scares during the end card")
+	check_eq(occupant.state, state, "the Occupant is frozen")
+	check_eq(player.state, Player.State.FREE, "nobody possessed")
+	await _teardown()
+
+
 func test_windup_flickers_the_torch_and_hushes() -> void:
 	await _setup()
 	var hushed: Array = []

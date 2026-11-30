@@ -79,7 +79,9 @@ const SCARES := [
 	{
 		"id": "face",
 		"rooms": ["kitchen", "bathroom", "room2"],
+		# Event scares skip the hush on purpose: the player's own action sets them off.
 		"event": true,
+		"chance": 0.7,
 		"min_dread": 0.0,
 		"cooldown": 60.0,
 		"weight": 1.0,
@@ -89,6 +91,7 @@ const SCARES := [
 	{
 		"id": "photo",
 		"rooms": INDOOR,
+		# Event scares skip the hush on purpose: the player's own action sets them off.
 		"event": true,
 		"chance": 0.35,
 		"min_dread": 0.15,
@@ -203,7 +206,8 @@ func tick(delta: float, dread: float, players: Array) -> void:
 
 
 ## An `event` scare was set off. True when it plays: its cooldown is over, `min_dread`
-## is reached and its `chance` comes up. Playing starts its cooldown.
+## is reached and its `chance` comes up. Playing starts its cooldown, restarts the
+## gap and makes it `last`, as a picked scare does.
 func fire(id: String, dread: float) -> bool:
 	for row: Dictionary in _table:
 		if row.id != id:
@@ -213,6 +217,8 @@ func fire(id: String, dread: float) -> bool:
 		if _rng.randf() >= row.get("chance", 1.0):
 			return false
 		_cooling[id] = row.cooldown
+		_since = 0.0
+		last = id
 		return true
 	return false
 

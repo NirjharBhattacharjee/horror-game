@@ -108,6 +108,26 @@ func test_min_dread() -> void:
 	check_eq(fired.size(), 1, "at min_dread")
 
 
+func test_an_event_scare_plays_only_when_fired() -> void:
+	var ev := _row("ev")
+	ev.event = true
+	ev.cooldown = 30.0
+	ev.min_dread = 0.2
+	var d := _new([ev, _row("x")])
+	d.tick(d.gap(0.0) - 1.0, 0.0, [_p(1, "a")])
+	check(not d.fire("ev", 0.1), "below min_dread")
+	check(d.fire("ev", 0.2), "fired")
+	check_eq(d.last, "ev", "it is the last scare")
+	check_eq(d._since, 0.0, "the gap restarts")
+	check(not d.fire("ev", 1.0), "cooling down")
+	d.tick(d.gap(0.0) - 0.1, 0.0, [_p(1, "a")])
+	check_eq(fired, [], "no picked scare right after it")
+	d.tick(31.0, 0.0, [_p(1, "a")])
+	check_eq(fired, [["x", "a", 1]], "the director never picks it itself")
+	ev.chance = 0.0
+	check(not d.fire("ev", 1.0), "chance 0 never plays")
+
+
 func test_the_shipped_table_is_well_formed() -> void:
 	for row: Dictionary in ScareDirector.SCARES:
 		for key in ["id", "rooms", "min_dread", "cooldown", "weight", "loud", "false_alarm"]:
