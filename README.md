@@ -101,32 +101,49 @@ tools/godot.sh -e                                      # open the editor
 
 ## Tuning
 
-Every rule value lives in `config/game_config.tres` (the `GameConfig` resource, `scripts/core/game_config.gd`). Times are in seconds. `GameConfig.validate()` lists any value that would break the game.
+Every rule value lives in `config/game_config.tres` (the `GameConfig` resource, `scripts/core/game_config.gd`). Times are in seconds; dread and shares are fractions from 0 to 1. `GameConfig.validate()` lists any value that would break the game, and with an invalid config the game logs each problem and quits at start. Host and joiners should use the same values.
 
 | Key | Default | What it does |
 | --- | --- | --- |
-| `cook_time` | 20 | Seconds in the oil until the fries are ready. The spec's real value is 180; 20 is its test value. |
-| `grace_window` | 10 | Seconds after ready that a lift still counts as on time. Later is `overdone`. |
-| `overcook_limit` | 30 | Seconds after the grace window until the fries burn. |
-| `fill_min` | 0.70 | Lowest fill that counts as a full portion. Below it is a short portion. |
-| `fill_max` | 0.90 | Highest fill that counts as a full portion. Above it the basket is overfilled. |
-| `order_time_limit` | 120 | Seconds an order waits before it fails. Must be longer than `cook_time`. |
-| `burn_stun_time` | 2 | Seconds the player can't act after a burn. |
-| `fill_rate` | 0.4 | Basket fill gained per second of holding E at the chute. |
-| `drain_time` | 3 | Seconds a basket hangs on the rail before it can be tipped. 0 drains at once. |
-| `first_order_delay` | 3 | Seconds from the start of the shift to the first order. |
-| `second_order_cook_fraction` | 0.5 | How far through the first cook (0 to 1) the second order arrives. |
-
-### The real 180 s cook
-
-The default `cook_time` of 20 s is for testing. For the real 3-minute cook, edit `config/game_config.tres`:
-
-```
-cook_time = 180.0
-order_time_limit = 300.0
-```
-
-`order_time_limit` has to go up too: it must be longer than `cook_time`, and an order also has to survive draining, salting and the walk to the counter. With an invalid config the game logs each problem and quits at start. Then play from source (see Run).
+| `default_port` | 7777 | UDP port the host listens on and clients join. Editable in the menu. |
+| `max_players` | 4 | Players in one game, host included. |
+| `join_timeout` | 10 | Seconds a join waits for the host before giving up. |
+| `gather_time` | 3 | How long everyone standing must be in the entrance to leave. |
+| `dread_rate` | 0.004 | Dread gained per second. |
+| `dread_per_objective` | 0.03 | Dread gained per objective step. |
+| `dread_starts` | 0, 0.3, 0.6 | Dread at the start of nights 1, 2, 3. |
+| `dread_caps` | 0.5, 0.8, 1.0 | The most dread nights 1, 2, 3 allow. |
+| `seal_time` | 2 | Hold to seal a cabinet. |
+| `salt_time` | 1.5 | Hold to lay a salt line. |
+| `salt_bag_charges` | 4 | Salt charges the supply crate gives per refill. |
+| `photo_cooldown` | 2 | Time between camera flashes. |
+| `clue_read_time` | 3 | Hold to read a clue. |
+| `candle_light_time` | 1.5 | Hold to set and light a candle. |
+| `rite_speak_time` | 8 | How long everyone standing holds V for the rite. |
+| `occupant_move_interval` | 20 | Time between the Occupant's roaming steps. |
+| `occupant_stalk_interval` | 6 | Time per room while it stalks. |
+| `salt_delay` | 8 | Extra time to cross a salted doorway, which burns the line. |
+| `possession_min_dread` | 0.4 | No possession below this dread. |
+| `possession_cooldown_max` | 120 | Gap between possessions at dread 0. |
+| `possession_cooldown_min` | 45 | Gap between possessions at dread 1. |
+| `possession_windup` | 5 | Warning time in the room before it takes someone. |
+| `occupant_recover_time` | 30 | Time out of play after being driven off. |
+| `scare_gap_max` | 50 | Gap between scares at dread 0. |
+| `scare_gap_min` | 15 | Gap between scares at dread 1. |
+| `scare_hush_time` | 3 | Silence before a loud scare. |
+| `false_alarm_chance` | 0.3 | Share of scare picks that are false alarms. |
+| `possession_time_limit` | 40 | Time until a possessed player is dropped, down. |
+| `drag_down_time` | 5 | Time for one uninterrupted rescuer to drag the victim down. |
+| `max_draggers` | 2 | Rescuers that count. |
+| `rescue_decay` | 0.1 | Rescue progress lost per second with nobody dragging. |
+| `struggle_step` | 0.04 | Rescue progress per struggle press. |
+| `struggle_cap` | 0.5 | The most struggling alone can fill while a teammate is standing. |
+| `fling_interval` | 9 | Time between flings. |
+| `fling_keep` | 0.5 | Share of rescue progress kept after a fling. |
+| `name_speak_time` | 2 | Hold V this long to say the name. |
+| `name_range` | 8 | How close, in metres, the speaker must be to the victim. |
+| `name_cooldown` | 30 | Time before the crew can say the name again. |
+| `revive_time` | 4 | Hold to revive a downed player. |
 
 ## Licence
 

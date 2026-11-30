@@ -8,6 +8,8 @@ const ACTIONS: Array[StringName] = [
 	&"interact",
 	&"toggle_flashlight",
 	&"toggle_fullscreen",
+	&"photo",
+	&"speak",
 ]
 
 

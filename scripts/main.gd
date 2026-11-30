@@ -3,7 +3,13 @@
 ## res://scenes/house.tscn when it exists, else a flat floor; players spawn at
 ## the world's nodes in group `spawn`. Esc opens the pause menu. Leaving, a
 ## failed join or losing the host returns to the main menu with a message.
+## This is the world root: at start it adds every scene in SYSTEMS_DIR as a
+## child, sorted by file name. Systems find each other as siblings
+## (`get_node_or_null("../Night")`), and the host sends each one's `snapshot()`
+## to a peer that joins, which passes it to that system's `apply_snapshot`.
 extends Node
+
+const SYSTEMS_DIR := "res://scenes/systems"
 
 const HOUSE := "res://scenes/house.tscn"
 const FLAT := "res://scenes/flat.tscn"
@@ -15,6 +21,9 @@ const PLAYER := preload("res://scenes/player.tscn")
 var playing := false
 ## The host's IPv4 addresses, shown so friends know what to type.
 var host_addresses := PackedStringArray()
+
+## The system nodes, in load order.
+var systems: Array[Node] = []
 
 ## "ip:port" of the last join, and seconds left before giving up on it.
 var _joining := ""
@@ -41,6 +50,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	load_systems(SYSTEMS_DIR)
 	spawner.spawn_function = _spawn_player
 	port.value = config.default_port
 	var box := $UI/Menu/Center/Box
@@ -73,6 +83,27 @@ static func lan_ipv4s(addresses: PackedStringArray) -> PackedStringArray:
 		if not ip.begins_with("127.") and not ip.begins_with("169.254."):
 			out.append(ip)
 	return out
+
+
+## The scene files among `files`, sorted. Exported builds list "x.tscn.remap".
+static func scene_files(files: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for file in files:
+		file = file.trim_suffix(".remap")
+		if file.get_extension() in ["tscn", "scn"]:
+			out.append(file)
+	out.sort()
+	return out
+
+
+## Adds every scene in `dir` as a child and to `systems`. A missing dir adds none.
+func load_systems(dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for file in scene_files(DirAccess.get_files_at(dir)):
+		var system := (load(dir.path_join(file)) as PackedScene).instantiate()
+		add_child(system)
+		systems.append(system)
 
 
 ## Starts a server on `on_port` and enters the game as player 1.
@@ -243,6 +274,15 @@ func _spawn_player(data: Array) -> Node:
 func _on_peer_connected(id: int) -> void:
 	if multiplayer.is_server() and playing:
 		_add_player(id)
+		for system in systems:
+			_apply_snapshot.rpc_id(id, system.name, system.snapshot())
+
+
+@rpc("authority", "call_remote", "reliable")
+func _apply_snapshot(system: StringName, data: Dictionary) -> void:
+	var node := get_node_or_null(NodePath(String(system)))
+	if node in systems:
+		node.apply_snapshot(data)
 
 
 func _on_peer_disconnected(id: int) -> void:
