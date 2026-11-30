@@ -68,6 +68,26 @@ const REFUSALS := {
 @export var open_rise := 1.5
 ## How long a refused name's reason stays on screen.
 @export var refusal_time := 2.5
+@export_group("Victim view")
+## Seconds the victim's view takes to blend in and out.
+@export var fx_fade := 0.6
+## Camera shake in metres at no rescue progress and at full progress.
+@export var shake_min := 0.01
+@export var shake_max := 0.05
+## How far the pinned view tips down past level, in radians.
+@export var look_down := 1.2
+## The slow roll: its widest tilt in radians and its speed in radians per second.
+@export var roll_max := 0.35
+@export var roll_speed := 0.6
+## The jolt on a fling: extra shake in metres, and how fast it dies away per second.
+@export var jolt := 0.25
+@export var jolt_decay := 4.0
+## The red edges: strongest alpha, weakest alpha, and pulses per second.
+@export var vignette_max := 0.85
+@export var vignette_min := 0.45
+@export var vignette_pulse := 1.5
+## How far teammates see a possessed body jitter, in metres.
+@export var jitter := 0.04
 
 var config: GameConfig
 ## Host only: the running possession, or null.
@@ -91,10 +111,15 @@ var _last_take := -1
 var _rise_left := 0.0
 var _speak_held := 0.0
 var _refusal_left := 0.0
+## The victim's view: blend 0..1, time for the roll and pulse, and the jolt left.
+var _fx := 0.0
+var _fx_time := 0.0
+var _jolt_left := 0.0
 
 @onready var hud: CanvasLayer = $Hud
 @onready var bar: ProgressBar = $Hud/Bar
 @onready var hint: Label = $Hud/Hint
+@onready var vignette: TextureRect = $Hud/Vignette
 
 
 func _ready() -> void:
@@ -223,6 +248,8 @@ func _show(players: Node, delta: float) -> void:
 	bar.value = progress
 	_keep_screaming()
 	var me := players.get_node_or_null(str(multiplayer.get_unique_id())) as Player
+	_victim_view(me, delta)
+	_jitter(players, me)
 	if me == null or victim_id == 0:
 		_speak_held = 0.0
 		return
@@ -242,6 +269,43 @@ func _show(players: Node, delta: float) -> void:
 			_say_name.rpc_id(1)
 	else:
 		_speak_held = 0.0
+
+
+## The victim's own camera: pinned looking down with a slow roll, shaking harder
+## as the rescue fills, jolted by each fling, with red edges that pulse. Only the
+## Camera node moves (it is not synced); the body and Head stay where they are.
+func _victim_view(me: Player, delta: float) -> void:
+	var on := me != null and me.state == Player.State.POSSESSED
+	var step := delta / fx_fade if fx_fade > 0.0 else 1.0
+	_fx = clampf(_fx + (step if on else -step), 0.0, 1.0)
+	_jolt_left = maxf(_jolt_left - jolt_decay * delta, 0.0)
+	vignette.visible = _fx > 0.0
+	if me == null:
+		return
+	if _fx == 0.0:
+		_fx_time = 0.0
+		_jolt_left = 0.0
+		me.camera.transform = Transform3D.IDENTITY
+		return
+	_fx_time += delta
+	var pulse := 0.5 + 0.5 * sin(_fx_time * TAU * vignette_pulse)
+	vignette.modulate.a = _fx * lerpf(vignette_min, vignette_max, pulse)
+	var shake := lerpf(shake_min, shake_max, progress) + _jolt_left
+	var pitch := lerpf(0.0, -look_down - me.head.rotation.x, _fx)
+	me.camera.rotation = Vector3(pitch, 0.0, _fx * roll_max * sin(_fx_time * roll_speed))
+	me.camera.position = _fx * shake * Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), 0)
+
+
+## Everyone else's possessed body shivers in place (the mesh only).
+func _jitter(players: Node, me: Player) -> void:
+	for player: Player in players.get_children():
+		if player == me or not player.is_node_ready():
+			continue
+		var off := Vector2.ZERO
+		if player.state == Player.State.POSSESSED:
+			off = jitter * Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+		player.body.position.x = off.x
+		player.body.position.z = off.y
 
 
 func _attach_handles(players: Node) -> void:
@@ -354,6 +418,7 @@ func _fling(peer_id: int, at: Vector3) -> void:
 	if victim and victim.is_multiplayer_authority():
 		victim.pin_to(at, throw_speed)
 		_rise_left = fling_rest
+		_jolt_left = jolt
 
 
 @rpc("authority", "call_local", "reliable")

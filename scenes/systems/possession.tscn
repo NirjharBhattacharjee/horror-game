@@ -1,12 +1,33 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/possession_system.gd" id="1_system"]
+
+[sub_resource type="Gradient" id="Gradient_edges"]
+offsets = PackedFloat32Array(0.45, 1)
+colors = PackedColorArray(0.6, 0, 0, 0, 0.6, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_edges"]
+gradient = SubResource("Gradient_edges")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 1)
 
 [node name="Possession" type="Node"]
 script = ExtResource("1_system")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 visible = false
+
+[node name="Vignette" type="TextureRect" parent="Hud"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_edges")
+expand_mode = 1
 
 [node name="Hint" type="Label" parent="Hud"]
 anchors_preset = 5
