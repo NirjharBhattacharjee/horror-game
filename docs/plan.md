@@ -288,6 +288,7 @@ A scare is a scene in `scenes/scares/` whose root extends `Scare` (`id`, `play(t
 | `shadow` | `Room2` | no | B10 |
 | `curtains` | `Room1` | no | B10 |
 | `knocking` | `Storage` | no | B10 |
+| `glimpse` | a doorway next door, at the torch's edge, seen only by its target | no | #86 |
 
 The Occupant's body is `scenes/occupant_figure.tscn`: about 2.3 m tall, too thin, dark and unlit. Grey-box in B5. B8 may replace the mesh.
 

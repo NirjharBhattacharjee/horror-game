@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/scares/glimpse.gd" id="1_scare"]
+[ext_resource type="PackedScene" path="res://scenes/occupant_figure.tscn" id="2_figure"]
+
+[node name="Glimpse" type="Node3D"]
+script = ExtResource("1_scare")
+id = "glimpse"
+at_target = true
+
+[node name="Figure" parent="." instance=ExtResource("2_figure")]

@@ -35,6 +35,7 @@ func test_scares_are_placed_at_their_markers() -> void:
 			"breath",
 			"curtains",
 			"face",
+			"glimpse",
 			"hands",
 			"hatch",
 			"knocking",
@@ -71,7 +72,11 @@ func test_a_scare_without_a_marker_is_skipped() -> void:
 	system.place_scares(empty)
 	var ids: Array = system.scares.keys()
 	ids.sort()
-	check_eq(ids, ["breath", "face", "photo", "possum", "silence"], "only the ones with no marker")
+	check_eq(
+		ids,
+		["breath", "face", "glimpse", "photo", "possum", "silence"],
+		"only the ones with no marker"
+	)
 	await _teardown()
 
 
@@ -100,6 +105,24 @@ func test_every_scare_plays_and_resets() -> void:
 	player.global_position = hatch.global_position + Vector3(-1, -0.4, 0)
 	hatch._process(0.1)
 	check(not hatch.opened, "and shuts when someone comes near")
+	await _teardown()
+
+
+func test_a_scare_with_nowhere_to_play_gives_its_turn_back() -> void:
+	await _setup()
+	system._process(0.1)
+	system.scare_played.connect(func(id: String) -> void: played.append(id))
+	var row: Dictionary
+	for r: Dictionary in ScareDirector.SCARES:
+		if r.id == "glimpse":
+			row = r.duplicate()
+	row.min_dread = 0.0
+	system.director = ScareDirector.new(system.config, system._graph, system.rng, [row])
+	system.director.scare.connect(system._on_scare)
+	player.head.rotation.x = -PI / 2.0
+	system._process(system.director.gap(1.0) + 0.1)
+	check_eq(played, [], "looking at the floor: no doorway fits")
+	check_eq(system.director.last, "", "its turn is given back")
 	await _teardown()
 
 

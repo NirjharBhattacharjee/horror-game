@@ -14,7 +14,8 @@ const SFX := "res://scripts/audio/sfx.gd"
 
 ## The Occupant system that placed it.
 var system: Node
-## Where the house event that set it off happened (see `wants`), else zero.
+## Where the house event that set it off happened (see `wants`), or where `aim`
+## put it, else zero.
 var spot := Vector3.ZERO
 
 
@@ -22,6 +23,12 @@ var spot := Vector3.ZERO
 func place(markers: Array[Node3D]) -> void:
 	if not markers.is_empty():
 		global_position = markers[0].global_position
+
+
+## Host, before it plays: where it should play for `target` (null for none),
+## sent to every peer as `spot`. Vector3.INF: nowhere fits, so it does not play.
+func aim(_target: Node3D) -> Vector3:
+	return Vector3.ZERO
 
 
 ## `target` is the player it is aimed at, or null.

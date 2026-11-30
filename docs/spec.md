@@ -136,6 +136,7 @@ A scare director picks what happens and when, so no two nights play the same. It
 | The shadow | Stained bedroom | A shadow lies on the carpet where a body would be. It slides away from torchlight. |
 | Curtains | Front bedroom | The bay window curtains move with the windows shut. Something stands behind them. |
 | Knocking | Hot-water unit, storage room | The pipes knock. Knock on the tank and it knocks back, one more than you did. |
+| The glimpse | A doorway off to the side | The figure stands at the edge of the torch for a moment. It is gone when you look. Only you saw it. |
 
 Loud stingers are kept for the face, the photo, the hands and possession. Everything else is quiet.
 

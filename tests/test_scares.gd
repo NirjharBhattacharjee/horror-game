@@ -119,6 +119,72 @@ func test_photo_shows_the_figure_at_the_far_wall() -> void:
 	await _teardown()
 
 
+func test_glimpse_picks_a_doorway_in_sight_but_off_the_look() -> void:
+	await _setup()
+	var glimpse: Node3D = system.scares["glimpse"]
+	var graph: HouseGraph = system._graph
+	var picked := 0
+	for room: String in ["living", "corridor", "kitchen", "room1"]:
+		player.global_position = _middle(room) + Vector3(0, 0.05, 0)
+		var near := graph.neighbours(room)
+		for step in 24:
+			player.rotation.y = step * TAU / 24.0
+			player.head.rotation = Vector3.ZERO
+			await tree.physics_frame
+			var at: Vector3 = glimpse.aim(player)
+			if not at.is_finite():
+				continue
+			picked += 1
+			check(glimpse.fits(player, at), "%s: at the edge of the torch" % room)
+			check(glimpse._clear(player, at), "%s: in sight" % room)
+			var door := false
+			for d: Dictionary in graph.doorways.values():
+				if d.position.is_equal_approx(at):
+					door = d.rooms[0] in near or d.rooms[1] in near
+			check(door, "%s: a doorway of a room next door" % room)
+	check(picked > 0, "it found somewhere")
+	player.global_position = Vector3(0, 0.05, 0)
+	player.rotation = Vector3.ZERO
+	var eye: Vector3 = player.head.global_position
+	var edge: float = player.flashlight.spot_angle
+	var off := func(degrees: float, metres: float) -> Vector3:
+		var side := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(degrees))
+		return eye + side * metres - Vector3.UP * glimpse.chest
+	check(glimpse.fits(player, off.call(edge, 6.0)), "on the beam's edge at 6 m")
+	check(glimpse.fits(player, off.call(edge - 5.0, 6.0)), "just inside the beam")
+	check(glimpse.fits(player, off.call(edge + 5.0, 6.0)), "just outside the beam")
+	check(not glimpse.fits(player, off.call(edge - 7.0, 6.0)), "not well inside the beam")
+	check(not glimpse.fits(player, off.call(edge + 7.0, 6.0)), "not out in the dark")
+	check(not glimpse.fits(player, off.call(0.0, 6.0)), "not straight ahead")
+	check(not glimpse.fits(player, off.call(edge, 3.0)), "not too near")
+	check(not glimpse.fits(player, off.call(edge, 10.0)), "not too far")
+	await _teardown()
+
+
+func test_glimpse_shows_to_its_target_until_looked_at() -> void:
+	await _setup()
+	var glimpse: Node3D = system.scares["glimpse"]
+	player.global_position = Vector3(0, 0.05, 0)
+	player.rotation = Vector3.ZERO
+	glimpse.spot = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(30.0)) * 6.0
+	player.set_multiplayer_authority(2)
+	glimpse.play(player)
+	check(not glimpse.figure.visible, "nobody else sees it")
+	player.set_multiplayer_authority(1)
+	glimpse.play(player)
+	check(glimpse.figure.visible, "the target does")
+	glimpse._process(0.1)
+	check(glimpse.figure.visible, "while it stays off the look")
+	_face(glimpse.spot)
+	glimpse._process(0.1)
+	check(not glimpse.figure.visible, "gone when looked at")
+	player.rotation = Vector3.ZERO
+	glimpse.play(player)
+	_run(glimpse, glimpse.max_time + 0.1)
+	check(not glimpse.figure.visible, "gone when its time is up")
+	await _teardown()
+
+
 func test_tank_knocks_back_one_more() -> void:
 	await _setup()
 	var knocking: Node3D = system.scares["knocking"]
@@ -182,6 +248,15 @@ func _setup() -> void:
 	system = main.get_node("Systems/Occupant")
 	player = main.players.get_node("1")
 	system.rng.seed = 50
+
+
+## The middle of `room`'s floor box.
+func _middle(room: String) -> Vector3:
+	for node: Node3D in tree.get_nodes_in_group(&"room"):
+		if node.get_meta("room_id") == room:
+			var middle: Vector3 = node.get_child(0).global_position
+			return Vector3(middle.x, 0.0, middle.z)
+	return Vector3.ZERO
 
 
 ## Turns the player (not the head) to look across at `at`.
