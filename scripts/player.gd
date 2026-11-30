@@ -133,22 +133,28 @@ func handle_request(sender: int, target: Interactable) -> String:
 	return ""
 
 
-## Whether nothing but players stands between this head and the middle of `target`.
-## Only the world's layer 1 and the target's own: other players' Rescue handles
-## sit on layer 2.
+## Whether only house geometry (layer 1) could block this head's view of the
+## middle of `target`: players, props (Interactable.LAYER) and other players'
+## Rescue handles (layer 2) are seen through.
 func _can_see(target: Interactable) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(
 		head.global_position,
 		target.global_position + Vector3(0, target.size.y / 2, 0),
 		1 | target.collision_layer
 	)
-	var players: Array[RID] = []
+	var skip: Array[RID] = []
 	for node in get_parent().get_children():
 		if node is Player:
-			players.append(node.get_rid())
-	query.exclude = players
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return hit.is_empty() or hit.collider == target
+			skip.append(node.get_rid())
+	while true:
+		query.exclude = skip
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty() or hit.collider == target:
+			return true
+		if not hit.collider is Interactable:
+			return false
+		skip.append(hit.rid)
+	return false
 
 
 @rpc("any_peer", "call_local", "reliable")

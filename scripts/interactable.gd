@@ -8,6 +8,10 @@ class_name Interactable
 extends StaticBody3D
 
 const HIGHLIGHT_COLOR := Color(1.0, 0.85, 0.2, 0.35)
+## Interactables' own physics layer: players bump into them and aim at them, but
+## they never block the host's sight check (Player._can_see), which sees only the
+## house on layer 1.
+const LAYER := 4
 
 static var _highlight: StandardMaterial3D
 
@@ -19,6 +23,10 @@ var highlighted := false
 var hold_progress := 0.0
 
 var _sent := false
+
+
+func _init() -> void:
+	collision_layer = LAYER
 
 
 func _ready() -> void:

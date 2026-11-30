@@ -98,6 +98,16 @@ func test_host_refuses_through_a_wall() -> void:
 	wall.collision_layer = 2  # where a teammate's Rescue handle lives
 	await tree.physics_frame
 	check_eq(player.handle_request(1, probe), "", "a teammate's handle does not block")
+	var prop := Interactable.new()  # a candle, cabinet or crate in between
+	prop.size = Vector3(2, 3, 0.1)
+	view.add_child(prop)
+	prop.global_position = Vector3(0, 0, -0.6)
+	await tree.physics_frame
+	check_eq(player.handle_request(1, probe), "", "a prop does not block")
+	prop.free()
+	check_eq(probe.collision_layer, Interactable.LAYER, "props live on their own layer")
+	check(player.collision_mask & Interactable.LAYER, "players still bump into props")
+	check(player.ray.collision_mask & Interactable.LAYER, "and aim at them")
 	wall.free()
 	await tree.physics_frame
 	check_eq(player.handle_request(1, probe), "", "seen once the wall is gone")

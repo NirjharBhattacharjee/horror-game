@@ -160,18 +160,19 @@ func test_two_players_walk_out_on_night_three() -> void:
 	await _free()
 
 
-## Hosts on `port`, joins, and waits for both players and the client's night.
+## Hosts on `port`, joins, starts from the lobby, and waits for the client's night.
 func _connect(port: int) -> bool:
 	host = _add_main("Host")
 	client = _add_main("Client")
 	config = host.config
 	check_eq(host.host(port), OK, "host starts")
 	check_eq(client.join("127.0.0.1", port), OK, "client joins")
+	await _until(func() -> bool: return _count(host) == 2 and _count(client) == 2 and client.lobby)
+	host.start_night()  # the lobby's Start night
 	await _until(
 		func() -> bool:
 			return (
-				_count(host) == 2
-				and _count(client) == 2
+				_count(client) == 2
 				and _system(client, "Night") != null
 				and _system(client, "Night").night != null
 			)
