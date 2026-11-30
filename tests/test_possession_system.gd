@@ -23,6 +23,23 @@ func test_start_lifts_the_victim_and_only_one_runs() -> void:
 	await _teardown()
 
 
+func test_the_scream_and_its_low_copy_play_together() -> void:
+	await _setup(true)
+	system.start(1)
+	system._process(0.1)
+	check_eq(system._screams.size(), 2, "two layers")
+	var low: Array = system._screams.filter(
+		func(layer: Node) -> bool: return layer.stream.resource_path.ends_with("scream_low.wav")
+	)
+	check_eq(low.size(), 1, "one is the low copy")
+	var layers: Array = system._screams.duplicate()
+	system.possession.salt()
+	check(system._screams.is_empty(), "stopped when it ends")
+	await tree.process_frame
+	check(layers.all(func(layer: Variant) -> bool: return not is_instance_valid(layer)), "freed")
+	await _teardown()
+
+
 func test_drag_free() -> void:
 	await _setup(true)
 	system.start(1)
@@ -77,6 +94,72 @@ func test_solo_struggle_wakes_at_a_spawn_point() -> void:
 	var at := victim.global_position
 	var points: Array = main._spawn_points()
 	check(points.any(func(p: Node3D) -> bool: return p.global_position == at), "at a spawn")
+	await _teardown()
+
+
+func test_solo_timeout_wakes_at_a_spawn_point() -> void:
+	await _setup(false)
+	system.start(1)
+	_settle()
+	system._process(system.config.possession_time_limit)
+	check_eq(victim.state, Player.State.FREE, "nobody to revive them, so not down")
+	check(not victim.controlled, "control back")
+	var at := victim.global_position
+	var points: Array = main._spawn_points()
+	check(points.any(func(p: Node3D) -> bool: return p.global_position == at), "at a spawn")
+	await _teardown()
+
+
+func test_victim_leaving_ends_it() -> void:
+	await _setup(true)
+	var occupant := _stub(
+		"Occupant", "var ended := []\nfunc possession_ended(how):\n\tended.append(how)"
+	)
+	system.start(2)
+	main.players.remove_child(rescuer)
+	rescuer.free()
+	system._process(0.1)
+	check(system.possession == null, "possession over")
+	check_eq(system.victim_id, 0, "nobody possessed")
+	check_eq(occupant.ended, [&"left"], "the Occupant was told")
+	await _teardown()
+
+
+func test_cancel_drops_it_without_an_outcome() -> void:
+	await _setup(true)
+	var occupant := _stub(
+		"Occupant", "var ended := []\nfunc possession_ended(how):\n\tended.append(how)"
+	)
+	system.start(1)
+	system.cancel()
+	check(system.possession == null, "possession over")
+	check_eq(system.victim_id, 0, "nobody possessed")
+	check(not victim.controlled, "control back")
+	check_eq(occupant.ended, [], "no outcome for the Occupant")
+	await _teardown()
+
+
+func test_a_fling_lands_inside_the_house() -> void:
+	await _setup(false)
+	# Front bedroom, against the bay window: below its sill a chest-high ray finds no pane.
+	victim.global_position = Vector3(2.0, 0.05, 0.4)
+	await tree.physics_frame
+	var graph := HouseGraph.from_scene(main.world)
+	system.rng.seed = 7
+	for i in 40:
+		var at: Vector3 = system._fling_point(victim)
+		var room := graph.room_at(at + Vector3.UP * 0.5)
+		check(room in ["room1", "entrance"], "fling %d lands in %s at %s" % [i, room, at])
+		check(at.distance_to(victim.global_position) <= system.fling_distance + 0.1, "in range")
+	await _teardown()
+
+
+func test_a_refused_name_tells_the_speaker() -> void:
+	await _setup(true)
+	system.start(2)
+	system._say_name.rpc_id(1)
+	check_eq(system.hint.text, system.REFUSALS["name unknown"], "the reason shows")
+	check(system._refusal_left > 0.0, "for a while")
 	await _teardown()
 
 

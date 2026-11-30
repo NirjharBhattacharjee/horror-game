@@ -17,6 +17,8 @@ var ended := false
 
 var _config: GameConfig
 var _fling_left: float
+## The victim struggled since the last tick, so progress does not decay this tick.
+var _struggled := false
 
 
 func _init(config: GameConfig) -> void:
@@ -31,8 +33,9 @@ func tick(delta: float, draggers: int) -> void:
 		return
 	if draggers > 0:
 		progress += mini(draggers, _config.max_draggers) * delta / _config.drag_down_time
-	else:
+	elif not _struggled:
 		progress = maxf(progress - _config.rescue_decay * delta, 0.0)
+	_struggled = false
 	if progress >= 1.0 - EPSILON:
 		_free(&"dragged")
 		return
@@ -53,6 +56,7 @@ func tick(delta: float, draggers: int) -> void:
 func struggle(teammate_free: bool) -> void:
 	if ended:
 		return
+	_struggled = true
 	var cap := _config.struggle_cap if teammate_free else 1.0
 	if progress < cap:
 		progress = minf(progress + _config.struggle_step, cap)

@@ -80,3 +80,14 @@ func test_dread_rises_by_time_and_objective_up_to_the_cap() -> void:
 	check(is_equal_approx(night.dread, want), "undoing does not lower it")
 	night.tick(100000.0, 1, 0)
 	check_eq(night.dread, float(config.dread_caps[0]), "stops at the cap")
+
+
+func test_night_two_has_clues_and_its_own_dread() -> void:
+	var night := Night.new(config, 2, {"clues": 3})
+	check_eq(night.objectives, [{"id": "clues", "need": 3, "done": 0}], "the clues objective")
+	check_eq(night.dread, float(config.dread_starts[1]), "night 2's starting dread")
+	check_eq(night.cap(), float(config.dread_caps[1]), "night 2's cap")
+	night.tick(1000.0, 1, 0)
+	check_eq(night.dread, night.cap(), "dread stops at the cap")
+	night.progress("clues", 3)
+	check_eq(night.state, Night.State.LEAVING, "every clue read")
