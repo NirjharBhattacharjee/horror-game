@@ -1,0 +1,82 @@
+## The Night rule object, ticked by hand.
+extends TestCase
+
+var config: GameConfig = preload("res://config/game_config.tres")
+
+
+func _night() -> Night:
+	return Night.new(config, 1, {"seal": 2, "salt": 1, "photo": 0})
+
+
+func test_objectives_count_up_and_down() -> void:
+	var night := _night()
+	check_eq(night.objectives.size(), 2, "an objective that needs none is left out")
+	night.progress("seal", 1)
+	check_eq(night.objectives[0].done, 1, "seal up")
+	night.progress("seal", 5)
+	check_eq(night.objectives[0].done, 2, "never past need")
+	night.progress("seal", -1)
+	check_eq(night.objectives[0].done, 1, "seal down")
+	night.progress("salt", -3)
+	check_eq(night.objectives[1].done, 0, "never below zero")
+	night.progress("clues", 1)
+	check_eq(night.state, Night.State.ACTIVE, "an unknown id does nothing")
+
+
+func test_leaving_only_when_all_done_and_back() -> void:
+	var night := _night()
+	night.progress("seal", 2)
+	check_eq(night.state, Night.State.ACTIVE, "salt still to do")
+	night.progress("salt", 1)
+	check_eq(night.state, Night.State.LEAVING, "all done")
+	night.progress("salt", -1)
+	check_eq(night.state, Night.State.ACTIVE, "a line burnt away")
+	check_eq(Night.new(config, 1, {}).state, Night.State.LEAVING, "nothing to do")
+
+
+func test_won_after_exactly_gather_time_in_the_entrance() -> void:
+	var night := _night()
+	night.progress("seal", 2)
+	night.progress("salt", 1)
+	night.tick(2.0, 2, 2)
+	night.tick(0.5, 2, 1)
+	check_eq(night.state, Night.State.LEAVING, "someone stepped out")
+	night.tick(2.0, 2, 2)
+	check_eq(night.state, Night.State.LEAVING, "the countdown started again")
+	night.tick(0.5, 2, 2)
+	check_eq(night.state, Night.State.LEAVING, "2.5 s is short")
+	night.tick(0.5, 2, 2)
+	check_eq(night.state, Night.State.WON, "won at exactly gather_time")
+	night.tick(1.0, 0, 0)
+	check_eq(night.state, Night.State.WON, "nothing changes after the end")
+
+
+func test_gathering_does_not_count_while_active() -> void:
+	var night := _night()
+	night.tick(10.0, 1, 1)
+	night.progress("seal", 2)
+	night.progress("salt", 1)
+	night.tick(1.0, 1, 1)
+	check_eq(night.state, Night.State.LEAVING, "time spent before leaving does not count")
+
+
+func test_lost_when_nobody_stands() -> void:
+	var night := _night()
+	night.tick(1.0, 0, 0)
+	check_eq(night.state, Night.State.LOST, "nobody standing")
+	night.progress("seal", 1)
+	check_eq(night.objectives[0].done, 0, "nothing changes after the end")
+
+
+func test_dread_rises_by_time_and_objective_up_to_the_cap() -> void:
+	var night := _night()
+	check_eq(night.dread, float(config.dread_starts[0]), "starts at the night's start")
+	night.tick(10.0, 1, 0)
+	check(is_equal_approx(night.dread, config.dread_rate * 10.0), "by time")
+	night.progress("seal", 1)
+	var want := config.dread_rate * 10.0 + config.dread_per_objective
+	check(is_equal_approx(night.dread, want), "by objective")
+	night.progress("seal", -1)
+	check(is_equal_approx(night.dread, want), "undoing does not lower it")
+	night.tick(100000.0, 1, 0)
+	check_eq(night.dread, float(config.dread_caps[0]), "stops at the cap")

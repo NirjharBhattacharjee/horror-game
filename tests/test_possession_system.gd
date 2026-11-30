@@ -205,6 +205,9 @@ func _stub(name: String, source: String) -> Node:
 	var script := GDScript.new()
 	script.source_code = "extends Node\n" + source + "\n"
 	script.reload()
+	var real: Node = main.systems_root.get_node_or_null(name)
+	if real:
+		real.free()  # the stub stands in for it
 	var node := Node.new()
 	node.set_script(script)
 	node.name = name

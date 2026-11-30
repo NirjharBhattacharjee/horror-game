@@ -22,6 +22,8 @@ var playing := false
 ## The host's IPv4 addresses, shown so friends know what to type.
 var host_addresses := PackedStringArray()
 
+## The house's rooms and doorways, built in `_start()`. Empty on the flat floor.
+var graph := HouseGraph.new()
 ## The system nodes, in load order.
 var systems: Array[Node] = []
 
@@ -237,7 +239,9 @@ func _start() -> void:
 	menu.visible = false
 	info.visible = true
 	var path := HOUSE if ResourceLoader.exists(HOUSE) else FLAT
-	world.add_child((load(path) as PackedScene).instantiate())
+	var level := (load(path) as PackedScene).instantiate()
+	world.add_child(level)
+	graph = HouseGraph.from_scene(level)
 	load_systems(SYSTEMS_DIR)
 	if multiplayer.is_server():
 		_add_player(multiplayer.get_unique_id())
