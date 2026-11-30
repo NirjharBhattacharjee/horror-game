@@ -3,8 +3,8 @@ extends VBoxContainer
 ## The pause menu's settings: mouse, volumes and camera shake. Kept in the same
 ## file as the menu's name, which it leaves alone, and applied at start.
 ##
-## Muffled sounds (behind a wall) play on the Muffled bus, which only follows
-## Master: the category sliders do not reach them.
+## Muffled sounds (behind a wall) play on a `Muffled<bus>` bus that sends to
+## their own bus, so the category sliders reach them too.
 
 ## Slider label -> the buses it sets.
 const VOLUMES := {

@@ -17,6 +17,14 @@ func test_rooms_send_to_their_reverb_bus() -> void:
 		check(AudioServer.get_bus_index(bus) >= 0, "%s exists" % bus)
 	check_eq(_area("bathroom").reverb_bus_name, &"ReverbTile", "the bathroom echoes")
 	check(AudioServer.get_bus_index(&"Muffled") >= 0, "Muffled exists")
+	for bus: StringName in [&"Ambience", &"World", &"Footsteps", &"Voices", &"Scares"]:
+		var muffled: StringName = system.muffled_bus(bus)
+		check_eq(muffled, StringName("Muffled" + bus), "%s has its own muffled bus" % bus)
+		check_eq(AudioServer.get_bus_send(AudioServer.get_bus_index(muffled)), bus, "sends to it")
+		check_eq(
+			AudioServer.get_bus_effect_count(AudioServer.get_bus_index(muffled)), 1, "low-passed"
+		)
+	check_eq(system.muffled_bus(&"Master"), &"Muffled", "anything else uses plain Muffled")
 	_teardown()
 
 
@@ -28,7 +36,9 @@ func test_muffled_by_graph_distance() -> void:
 	check(not system.muffled("", "living"), "outside every room is clear")
 	var source: AudioStreamPlayer3D = system.play_at(&"knock", _centre(next))
 	system._process(0.0)
-	check_eq(source.bus, &"Muffled", "a knock next door is muffled")
+	check_eq(source.bus, &"MuffledWorld", "a knock next door is muffled")
+	var index := AudioServer.get_bus_index(&"MuffledWorld")
+	check_eq(AudioServer.get_bus_send(index), &"World", "and still follows the World slider")
 	player.global_position = _centre(next)
 	system._process(0.0)
 	check_eq(source.bus, &"World", "and clear from its own room")
