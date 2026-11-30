@@ -35,6 +35,7 @@ func test_scares_are_placed_at_their_markers() -> void:
 			"breath",
 			"curtains",
 			"face",
+			"glimpse",
 			"hands",
 			"hatch",
 			"knocking",
@@ -71,7 +72,11 @@ func test_a_scare_without_a_marker_is_skipped() -> void:
 	system.place_scares(empty)
 	var ids: Array = system.scares.keys()
 	ids.sort()
-	check_eq(ids, ["breath", "face", "photo", "possum", "silence"], "only the ones with no marker")
+	check_eq(
+		ids,
+		["breath", "face", "glimpse", "photo", "possum", "silence"],
+		"only the ones with no marker"
+	)
 	await _teardown()
 
 

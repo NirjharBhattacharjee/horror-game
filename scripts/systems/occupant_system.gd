@@ -149,9 +149,7 @@ func _restart() -> void:
 	)
 	director = ScareDirector.new(config, _graph, rng, table)
 	director.hush.connect(func(duration: float) -> void: _hush.rpc(duration))
-	director.scare.connect(
-		func(id: String, _r: String, target: int) -> void: _play.rpc(id, target, Vector3.ZERO)
-	)
+	director.scare.connect(_on_scare)
 	_set_room.rpc(start)
 	_windup.rpc(0)
 	_reset_scares.rpc()
@@ -186,6 +184,14 @@ func _host_tick(delta: float) -> void:
 	var level := dread()
 	occupant.tick(delta, level, data, salted)
 	director.tick(delta, level, data)
+
+
+## Host: the director picked a scare; it plays where the scare `aim`s it.
+func _on_scare(id: String, _room: String, target: int) -> void:
+	var player: Node3D = _main.players.get_node_or_null(str(target)) if _main else null
+	var at: Vector3 = scares[id].aim(player)
+	if at.is_finite():
+		_play.rpc(id, target, at)
 
 
 func _on_possess(target: int) -> void:

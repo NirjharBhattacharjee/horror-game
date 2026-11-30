@@ -128,6 +128,30 @@ func test_an_event_scare_plays_only_when_fired() -> void:
 	check(not d.fire("ev", 1.0), "chance 0 never plays")
 
 
+func test_the_glimpse_row() -> void:
+	var row: Dictionary
+	for r: Dictionary in ScareDirector.SCARES:
+		if r.id == "glimpse":
+			row = r
+	var d := _new([row, _row("x")])
+	for i in 20:
+		d.tick(d.gap(0.2), 0.2, [_p(1, "a")])
+	check(not fired.any(func(f: Array) -> bool: return f[0] == "glimpse"), "quiet below 0.3")
+	fired.clear()
+	var times: Array[float] = []
+	var now := 0.0
+	for i in 200:
+		d.tick(d.gap(0.5), 0.5, [_p(1, "a")])
+		now += d.gap(0.5)
+		if not fired.is_empty() and fired.back()[0] == "glimpse":
+			fired.clear()
+			times.append(now)
+	check(times.size() > 1, "it plays from 0.3")
+	for i in range(1, times.size()):
+		check(times[i] - times[i - 1] >= row.cooldown, "its cooldown")
+	check(hushes.is_empty(), "quiet: no hush")
+
+
 func test_the_shipped_table_is_well_formed() -> void:
 	for row: Dictionary in ScareDirector.SCARES:
 		for key in ["id", "rooms", "min_dread", "cooldown", "weight", "loud", "false_alarm"]:

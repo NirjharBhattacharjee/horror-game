@@ -59,6 +59,15 @@ const SCARES := [
 		"false_alarm": false,
 	},
 	{
+		"id": "glimpse",
+		"rooms": [],
+		"min_dread": 0.3,
+		"cooldown": 90.0,
+		"weight": 1.5,
+		"loud": false,
+		"false_alarm": false,
+	},
+	{
 		"id": "walker",
 		"rooms": ["corridor"],
 		"min_dread": 0.1,
