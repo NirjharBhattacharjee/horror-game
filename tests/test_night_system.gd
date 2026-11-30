@@ -281,7 +281,7 @@ func test_plays_night_three_to_the_ending() -> void:
 	check_eq(system._candles.size(), _count(&"candle_spot"), "a candle at every spot")
 	var candle: Interactable = system._candles.values()[0]
 	_reach(candle)
-	check_eq(candle.prompt_text(player), "A place for a candle", "locked before the ring")
+	check_eq(candle.prompt_text(player), "", "silent before the ring")
 	var crate: Interactable = system._props.get_node("SupplyCrate")
 	_reach(crate)
 	crate.interact(player)

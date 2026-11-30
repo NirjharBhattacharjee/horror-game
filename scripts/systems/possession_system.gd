@@ -522,10 +522,11 @@ func _ceiling(victim: Player) -> Vector3:
 	return hit.position - Vector3.UP * (BODY_HEIGHT + ceiling_gap)
 
 
-## The floor under `at`, or `at` itself when there is none.
+## The floor under `at`, or `at` itself when there is none. Props don't count:
+## a body never lies on a cabinet or crate.
 func _floor(victim: Player, at: Vector3) -> Vector3:
 	var from := at + Vector3.UP * (BODY_HEIGHT / 2)
-	var hit := _ray(victim, from, from + Vector3.DOWN * 20.0)
+	var hit := _ray(victim, from, from + Vector3.DOWN * 20.0, 1)
 	return at if hit.is_empty() else hit.position
 
 
@@ -545,9 +546,11 @@ func _fling_point(victim: Player) -> Vector3:
 	return _floor(victim, feet + dir * maxf(reach, 0.0))
 
 
-## A ray through the world and its props, ignoring every player.
-func _ray(victim: Player, from: Vector3, to: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | Interactable.LAYER)
+## A ray through the world and, by default, its props, ignoring every player.
+func _ray(
+	victim: Player, from: Vector3, to: Vector3, mask: int = 1 | Interactable.LAYER
+) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, mask)
 	var skip: Array[RID] = []
 	for player: Player in _players().get_children():
 		skip.append(player.get_rid())
